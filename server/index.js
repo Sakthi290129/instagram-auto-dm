@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import {
   SAMPLE_MEDIA,
   generateId,
+  initStore,
+  isSupabaseEnabled,
   loadDb,
   sanitizeAccount,
   saveDb,
@@ -60,6 +62,7 @@ function getConfigStatus() {
     requiredScopes: REQUIRED_SCOPES,
     liveOAuthReady: Boolean(META_APP_ID && META_APP_SECRET),
     loginMode: META_CONFIG_ID ? 'unified_login' : 'instagram_or_direct_token',
+    storageMode: isSupabaseEnabled() ? 'supabase' : 'local_json',
   };
 }
 
@@ -1062,8 +1065,58 @@ if (fs.existsSync(DIST_DIR)) {
   });
 }
 
-app.listen(PORT, () => {
-  loadDb();
-  console.log(`PulseDM backend listening on http://localhost:${PORT}`);
-  console.log(`Webhook endpoint: ${PUBLIC_URL}/webhooks/instagram`);
-});
+async function bootstrapEnvAccount() {
+  const envToken = (process.env.IG_ACCESS_TOKEN || '').trim();
+  if (!envToken) return;
+  const db = loadDb();
+  if (db.account?.mode === 'live' && db.account?.accessToken) return;
+  try {
+    const resolved = await resolveInstagramAccountFromToken(envToken, (process.env.IG_ACCOUNT_ID || '').trim());
+    const igId = String(resolved.profile.id || resolved.profile.user_id);
+    let media = [];
+    try {
+      media = await fetchLiveMedia(envToken, igId, resolved.apiHost);
+    } catch {
+      media = [];
+    }
+    const accountObj = {
+      id: igId,
+      username: resolved.profile.username || 'instagram_user',
+      name: resolved.profile.name || resolved.profile.username || 'Instagram Account',
+      accountType: resolved.profile.account_type || 'BUSINESS',
+      followersCount: Number(resolved.profile.followers_count || 0),
+      mediaCount: Number(resolved.profile.media_count || media.length),
+      profilePictureUrl: resolved.profile.profile_picture_url || null,
+      mode: 'live',
+      apiHost: resolved.apiHost,
+      connectedAt: new Date().toISOString(),
+      tokenExpiresAt: resolved.expiresInSec
+        ? new Date(Date.now() + resolved.expiresInSec * 1000).toISOString()
+        : null,
+      scopes: REQUIRED_SCOPES,
+      accessToken: envToken,
+    };
+    try {
+      await subscribeAccountWebhooks({ account: accountObj });
+    } catch {
+      // non-fatal on startup
+    }
+    db.account = accountObj;
+    db.media = media;
+    saveDb(db);
+    console.log(`Auto-connected Instagram account @${accountObj.username} from IG_ACCESS_TOKEN`);
+  } catch (err) {
+    console.error('IG_ACCESS_TOKEN auto-connect failed:', err.message);
+  }
+}
+
+async function startServer() {
+  await initStore();
+  await bootstrapEnvAccount();
+  app.listen(PORT, () => {
+    console.log(`PulseDM backend listening on http://localhost:${PORT}`);
+    console.log(`Webhook endpoint: ${PUBLIC_URL}/webhooks/instagram`);
+  });
+}
+
+startServer();

@@ -384,7 +384,13 @@ function createInitialDb() {
   };
 }
 
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+const SUPABASE_ROW_ID = 'main';
+
 let dbCache = null;
+let supabaseSaveTimer = null;
 
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -392,62 +398,146 @@ function ensureDir() {
   }
 }
 
-export function loadDb() {
-  if (dbCache) return dbCache;
-  ensureDir();
-  if (!fs.existsSync(DB_PATH)) {
-    dbCache = createInitialDb();
-    saveDb(dbCache);
-    return dbCache;
+function normalizeDb(db) {
+  db.automations ||= [];
+  db.logs ||= [];
+  db.media ||= [];
+  db.processedEventIds ||= [];
+  db.oauthStates ||= {};
+  let mutated = false;
+  if (!Array.isArray(db.products)) {
+    db.products = defaultProducts();
+    mutated = true;
   }
+  if (!db.bioPage) {
+    db.bioPage = defaultBioPage(db.account);
+    mutated = true;
+  }
+  if (!Array.isArray(db.emailLeads)) {
+    db.emailLeads = [];
+    mutated = true;
+  }
+  const guideRule = db.automations.find((a) => a.id === 'auto_guide_01');
+  if (guideRule && typeof guideRule.requireFollow !== 'boolean') {
+    guideRule.requireFollow = true;
+    guideRule.gateIntroMessage =
+      'Hey {{username}}! Thanks for commenting "{{keyword}}" 👋 Tap the button below to unlock your free AI Productivity Guide.';
+    guideRule.gateButtonLabel = 'Send Me The Guide';
+    guideRule.followPromptMessage =
+      'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below and I will unlock your link right away!';
+    guideRule.followRetryButtonLabel = 'I Followed — Send';
+    mutated = true;
+  }
+  return { db, mutated };
+}
+
+async function flushToSupabase(data) {
+  if (!USE_SUPABASE) return;
   try {
-    const raw = fs.readFileSync(DB_PATH, 'utf8');
-    dbCache = JSON.parse(raw);
-    dbCache.automations ||= [];
-    dbCache.logs ||= [];
-    dbCache.media ||= [];
-    dbCache.processedEventIds ||= [];
-    dbCache.oauthStates ||= {};
-    let mutated = false;
-    if (!Array.isArray(dbCache.products)) {
-      dbCache.products = defaultProducts();
-      mutated = true;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/pulsedm_state`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({
+        id: SUPABASE_ROW_ID,
+        data,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      console.error(`Supabase sync failed (HTTP ${res.status}):`, txt.slice(0, 200));
     }
-    if (!dbCache.bioPage) {
-      dbCache.bioPage = defaultBioPage(dbCache.account);
-      mutated = true;
-    }
-    if (!Array.isArray(dbCache.emailLeads)) {
-      dbCache.emailLeads = [];
-      mutated = true;
-    }
-    // Backfill Follow-Gate fields on existing starter rule
-    const guideRule = dbCache.automations.find((a) => a.id === 'auto_guide_01');
-    if (guideRule && typeof guideRule.requireFollow !== 'boolean') {
-      guideRule.requireFollow = true;
-      guideRule.gateIntroMessage =
-        'Hey {{username}}! Thanks for commenting "{{keyword}}" 👋 Tap the button below to unlock your free AI Productivity Guide.';
-      guideRule.gateButtonLabel = 'Send Me The Guide';
-      guideRule.followPromptMessage =
-        'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below and I will unlock your link right away!';
-      guideRule.followRetryButtonLabel = 'I Followed — Send';
-      mutated = true;
-    }
-    if (mutated) saveDb(dbCache);
-    return dbCache;
-  } catch {
-    dbCache = createInitialDb();
-    saveDb(dbCache);
-    return dbCache;
+  } catch (err) {
+    console.error('Supabase sync error:', err.message);
   }
 }
 
-export function saveDb(nextDb) {
+export function isSupabaseEnabled() {
+  return USE_SUPABASE;
+}
+
+export async function initStore() {
+  if (USE_SUPABASE) {
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/pulsedm_state?id=eq.${encodeURIComponent(SUPABASE_ROW_ID)}&select=data`,
+        {
+          headers: {
+            apikey: SUPABASE_SERVICE_ROLE_KEY,
+            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          },
+        },
+      );
+      if (res.ok) {
+        const rows = await res.json().catch(() => []);
+        if (Array.isArray(rows) && rows[0]?.data) {
+          const { db, mutated } = normalizeDb(rows[0].data);
+          dbCache = db;
+          if (mutated) await flushToSupabase(dbCache);
+          console.log('PulseDM storage: Supabase (permanent cloud DB) connected');
+          return dbCache;
+        }
+        // Seed initial state into Supabase
+        dbCache = loadLocalDb();
+        await flushToSupabase(dbCache);
+        console.log('PulseDM storage: Supabase initialized with starter state');
+        return dbCache;
+      }
+      console.error(`Supabase load returned HTTP ${res.status} — falling back to local file`);
+    } catch (err) {
+      console.error('Supabase load error — falling back to local file:', err.message);
+    }
+  }
+  console.log('PulseDM storage: local JSON (server/data/db.json)');
+  return loadLocalDb();
+}
+
+function loadLocalDb() {
   ensureDir();
-  dbCache = nextDb;
+  if (!fs.existsSync(DB_PATH)) {
+    const initial = createInitialDb();
+    saveLocalDb(initial);
+    return initial;
+  }
+  try {
+    const raw = fs.readFileSync(DB_PATH, 'utf8');
+    const { db, mutated } = normalizeDb(JSON.parse(raw));
+    if (mutated) saveLocalDb(db);
+    return db;
+  } catch {
+    const initial = createInitialDb();
+    saveLocalDb(initial);
+    return initial;
+  }
+}
+
+function saveLocalDb(nextDb) {
+  ensureDir();
   const tmpPath = `${DB_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(nextDb, null, 2), 'utf8');
   fs.renameSync(tmpPath, DB_PATH);
+}
+
+export function loadDb() {
+  if (dbCache) return dbCache;
+  dbCache = loadLocalDb();
+  return dbCache;
+}
+
+export function saveDb(nextDb) {
+  dbCache = nextDb;
+  saveLocalDb(nextDb);
+  if (USE_SUPABASE) {
+    if (supabaseSaveTimer) clearTimeout(supabaseSaveTimer);
+    supabaseSaveTimer = setTimeout(() => {
+      flushToSupabase(dbCache);
+    }, 150);
+  }
 }
 
 export function sanitizeAccount(account) {
