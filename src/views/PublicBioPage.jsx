@@ -59,12 +59,14 @@ export default function PublicBioPage() {
         <div style={{ textAlign: 'center' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 22, fontWeight: 800 }}>
             {bio.displayName || igHandle}
-            {bio.verified ? <BadgeCheck size={20} color="#6d28d9" /> : null}
+            {bio.verified ? <BadgeCheck size={20} color={theme === 'obsidian' ? '#fafafa' : '#0f172a'} /> : null}
           </div>
           <div style={{ fontSize: 13.5, opacity: 0.68, marginTop: 2 }}>@{igHandle}</div>
-          <p style={{ fontSize: 14.5, opacity: 0.8, marginTop: 8, lineHeight: 1.5, maxWidth: 360 }}>
-            {bio.tagline}
-          </p>
+          {bio.tagline ? (
+            <p style={{ fontSize: 14.5, opacity: 0.8, marginTop: 8, lineHeight: 1.5, maxWidth: 360 }}>
+              {bio.tagline}
+            </p>
+          ) : null}
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
@@ -171,19 +173,19 @@ export default function PublicBioPage() {
           ))}
         </div>
 
-        <a
-          href="/"
+        <span
           style={{
-            marginTop: 18,
-            fontSize: 11.5,
-            opacity: 0.5,
+            marginTop: 22,
+            fontSize: 11,
+            opacity: 0.45,
             color: 'inherit',
-            textDecoration: 'none',
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
             fontWeight: 600,
           }}
         >
-          Powered by PulseDM Studio
-        </a>
+          @{igHandle}
+        </span>
       </div>
     </div>
   );

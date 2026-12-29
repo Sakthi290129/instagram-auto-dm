@@ -148,8 +148,8 @@ export default function AudienceView({ contacts = [], emailLeads = [] }) {
               <tbody>
                 {filteredContacts.length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', padding: 36, color: '#848078' }}>
-                      No contacts yet. Run a test in Simulator or wait for live comments!
+                    <td colSpan={5} style={{ textAlign: 'center', padding: 36, color: '#64748b' }}>
+                      No contacts recorded yet. Real Instagram interactions will appear here automatically.
                     </td>
                   </tr>
                 ) : (

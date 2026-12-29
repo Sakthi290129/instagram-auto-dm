@@ -224,7 +224,7 @@ export default function LinkInBioView({ bioPage, products, account, onSaved, onN
               <div style={{ textAlign: 'center' }}>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 17, fontWeight: 800 }}>
                   {form.displayName || 'Creator'}
-                  {form.verified ? <BadgeCheck size={16} color="#6d28d9" /> : null}
+                  {form.verified ? <BadgeCheck size={16} color="#0f172a" /> : null}
                 </div>
                 <div style={{ fontSize: 12, opacity: 0.72, marginTop: 4, lineHeight: 1.45, maxWidth: 235 }}>
                   {form.tagline}

@@ -49,14 +49,14 @@ const TAB_TO_ROUTE = {
 };
 
 const PAGE_TITLES = {
-  dashboard: 'Creator Home',
-  automations: 'AutoDM Studio',
-  bio: 'Link-in-Bio Editor',
-  products: 'Products & Freebies',
-  audience: 'Audience & Leads',
-  simulator: 'Webhook Simulator',
+  dashboard: 'Overview',
+  automations: 'Automations',
+  bio: 'Bio Page',
+  products: 'Links & Products',
+  audience: 'Audience',
+  simulator: 'Simulator',
   logs: 'Activity Logs',
-  connect: 'Connect & Setup',
+  connect: 'Settings',
 };
 
 function getInitialTab() {
@@ -157,21 +157,21 @@ export default function App() {
 
   function handleCreateAutoDmForProduct(product) {
     openNewAutoDm({
-      name: `${product.title} — AutoDM`,
+      name: `${product.title}`,
       triggerType: 'comment',
       matchMode: 'contains',
       keywords: [product.category === 'FREEBIE' ? 'GUIDE' : 'LINK'],
       mediaId: 'any',
-      publicCommentReply: 'Just sent you the link in your DMs! Check your inbox ✨',
-      dmMessage: `Hey {{username}}! Here is ${product.title} — tap below to open it.`,
+      publicCommentReply: 'We have sent the link to your direct messages.',
+      dmMessage: `Hello {{username}}, here is the requested link for ${product.title}.`,
       buttonLabel: product.title.slice(0, 20),
       buttonUrl: product.url,
       requireFollow: true,
-      gateIntroMessage: `Hey {{username}}! Tap below to unlock ${product.title}.`,
-      gateButtonLabel: 'Send Me The Link',
+      gateIntroMessage: `Hello {{username}}, reply to this message to receive ${product.title}.`,
+      gateButtonLabel: 'Send Link',
       followPromptMessage:
-        'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below!',
-      followRetryButtonLabel: 'I Followed — Send',
+        'Please follow @{{account}} first, then tap "I Followed" below to receive the link.',
+      followRetryButtonLabel: 'I Followed',
       active: true,
     });
   }
@@ -298,30 +298,30 @@ export default function App() {
 
   const navGroups = [
     {
-      label: 'Studio',
+      label: 'Workspace',
       items: [
-        { key: 'dashboard', label: 'Home', icon: Home },
-        { key: 'automations', label: 'AutoDM Flows', icon: Zap, badge: automations.filter((a) => a.active).length },
-        { key: 'bio', label: 'Link-in-Bio', icon: LayoutTemplate },
-        { key: 'products', label: 'Products & Links', icon: Package, badge: products.length },
+        { key: 'dashboard', label: 'Overview', icon: Home },
+        { key: 'automations', label: 'Automations', icon: Zap, badge: automations.filter((a) => a.active).length },
+        { key: 'bio', label: 'Bio Page', icon: LayoutTemplate },
+        { key: 'products', label: 'Links & Products', icon: Package, badge: products.length },
       ],
     },
     {
-      label: 'Growth',
+      label: 'Analytics',
       items: [
         {
           key: 'audience',
-          label: 'Audience & Leads',
+          label: 'Audience',
           icon: Users,
           badge: leadsData.contacts.length + leadsData.emailLeads.length,
         },
-        { key: 'simulator', label: 'Simulator', icon: FlaskConical },
         { key: 'logs', label: 'Activity Logs', icon: ScrollText },
+        { key: 'simulator', label: 'Simulator', icon: FlaskConical },
       ],
     },
     {
-      label: 'Account',
-      items: [{ key: 'connect', label: 'Connect & Setup', icon: Link2 }],
+      label: 'System',
+      items: [{ key: 'connect', label: 'Settings', icon: Link2 }],
     },
   ];
 
@@ -341,7 +341,7 @@ export default function App() {
           </div>
           <div>
             <div className="brand-title">PulseDM</div>
-            <div className="brand-sub">Creator Studio</div>
+            <div className="brand-sub">Automation Suite</div>
           </div>
         </div>
 
@@ -401,8 +401,8 @@ export default function App() {
               >
                 {account ? `@${account.username}` : 'Not connected'}
               </div>
-              <div style={{ fontSize: 11.25, color: account?.mode === 'live' ? '#059669' : '#848078', fontWeight: 500 }}>
-                {account ? (account.mode === 'live' ? '● Live connected' : 'Demo mode') : 'Click to connect'}
+              <div style={{ fontSize: 11.25, color: account?.mode === 'live' ? '#047857' : '#64748b', fontWeight: 500 }}>
+                {account ? (account.mode === 'live' ? 'Connected' : 'Pending') : 'Not connected'}
               </div>
             </div>
           </button>
@@ -424,12 +424,12 @@ export default function App() {
           </div>
 
           <div className="topbar-right">
-            <span className={`pill ${account?.mode === 'live' ? 'pill-green' : 'pill-amber'}`}>
+            <span className={`pill ${account?.mode === 'live' ? 'pill-green' : 'pill-neutral'}`}>
               <span className="pill-dot" />
-              {account?.mode === 'live' ? 'Live' : 'Demo'}
+              {account?.mode === 'live' ? 'Connected' : 'Disconnected'}
             </span>
             <button className="btn btn-primary btn-sm" onClick={() => openNewAutoDm(null)}>
-              <Plus size={15} /> New AutoDM
+              <Plus size={15} /> New Automation
             </button>
           </div>
         </header>

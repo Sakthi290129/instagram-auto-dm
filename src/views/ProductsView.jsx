@@ -87,15 +87,26 @@ export default function ProductsView({ products, onChanged, onCreateAutoDmForPro
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <h2 style={{ fontSize: 19 }}>Digital Products, Freebies & Links</h2>
-          <p className="card-subtitle">Shown on your Link-in-Bio page and ready to attach inside any AutoDM flow.</p>
+      <div>
+          <h2 style={{ fontSize: 19 }}>Links & Products</h2>
+          <p className="card-subtitle">Published on your bio page and available to attach inside automations.</p>
         </div>
         <button className="btn btn-primary" onClick={openNew}>
           <Plus size={15} /> Add Product / Link
         </button>
       </div>
 
+      {products.length === 0 ? (
+        <div className="card empty-state" style={{ padding: '48px 20px' }}>
+          <div style={{ fontWeight: 700, color: '#0f172a' }}>No links or products added yet</div>
+          <p style={{ fontSize: 13.5, maxWidth: 420 }}>
+            Add your first destination link, resource, or product to display it on your public bio page and attach it to automated direct messages.
+          </p>
+          <button className="btn btn-primary btn-sm" onClick={openNew}>
+            <Plus size={14} /> Add Link or Product
+          </button>
+        </div>
+      ) : (
       <div className="products-grid">
         {products.map((p) => (
           <div className="product-card" key={p.id}>
@@ -167,6 +178,7 @@ export default function ProductsView({ products, onChanged, onCreateAutoDmForPro
           </div>
         ))}
       </div>
+      )}
 
       {modalOpen ? (
         <div className="modal-backdrop" onClick={() => setModalOpen(false)}>

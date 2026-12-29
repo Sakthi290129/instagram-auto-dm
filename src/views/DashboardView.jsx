@@ -42,8 +42,8 @@ function WeeklyChart({ series = [] }) {
                 borderRadius: '11px 11px 5px 5px',
                 background:
                   day.count > 0
-                    ? 'linear-gradient(180deg, #141413 0%, #3f3d39 100%)'
-                    : '#ece8e0',
+                    ? 'linear-gradient(180deg, #0f172a 0%, #334155 100%)'
+                    : '#e5e7eb',
                 transition: 'height 0.25s ease',
               }}
             />
@@ -96,9 +96,9 @@ export default function DashboardView({
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
-              <span className={`pill ${account?.mode === 'live' ? 'pill-green' : 'pill-amber'}`}>
+              <span className={`pill ${account?.mode === 'live' ? 'pill-green' : 'pill-neutral'}`}>
                 <span className="pill-dot" />
-                {account?.mode === 'live' ? 'Instagram Live' : 'Demo Mode'}
+                {account?.mode === 'live' ? 'Instagram Connected' : 'Not Connected'}
               </span>
               {account?.followersCount ? (
                 <span className="pill pill-neutral">
@@ -106,64 +106,64 @@ export default function DashboardView({
                 </span>
               ) : null}
             </div>
-            <h2 style={{ fontSize: 24, marginBottom: 4 }}>
-              Hey, @{account?.username || 'creator'} ✨
+            <h2 style={{ fontSize: 23, marginBottom: 4 }}>
+              {account ? `@${account.username}` : 'Instagram Automation'}
             </h2>
-            <p style={{ fontSize: 13.75, color: '#52504b', lineHeight: 1.45 }}>
-              Turn comments & DMs into followers, leads, and clicks from one clean creator studio.
+            <p style={{ fontSize: 13.75, color: '#475569', lineHeight: 1.5 }}>
+              Real-time overview of automated direct messages, follow verifications, and profile link activity.
             </p>
           </div>
         </div>
 
         <div className="hero-actions">
           <a href={bioPath} target="_blank" rel="noreferrer" className="btn btn-secondary">
-            <ExternalLink size={14} /> Open Bio Page
+            <ExternalLink size={14} /> View Bio Page
           </a>
           <button className="btn btn-primary" onClick={onNewRule}>
-            <Zap size={14} /> New AutoDM
+            <Zap size={14} /> New Automation
           </button>
         </div>
       </div>
 
-      {/* SuperProfile Quick Actions */}
+      {/* Quick Actions */}
       <div className="quick-grid">
         <button className="quick-tile" onClick={onNewRule}>
-          <div className="quick-icon" style={{ background: '#f3e8ff', color: '#6d28d9' }}>
-            <Zap size={18} />
+          <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
+            <Zap size={17} />
           </div>
           <div>
-            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Create AutoDM</div>
-            <div style={{ fontSize: 11.75, color: '#848078' }}>Comment → Follow-Gate</div>
+            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Create Automation</div>
+            <div style={{ fontSize: 11.75, color: '#64748b' }}>Comment and follow rules</div>
           </div>
         </button>
 
         <button className="quick-tile" onClick={() => onNavigate('bio')}>
-          <div className="quick-icon" style={{ background: '#fce7f3', color: '#db2777' }}>
-            <LayoutTemplate size={18} />
+          <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
+            <LayoutTemplate size={17} />
           </div>
           <div>
-            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Edit Link-in-Bio</div>
-            <div style={{ fontSize: 11.75, color: '#848078' }}>Themes & storefront</div>
+            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Edit Bio Page</div>
+            <div style={{ fontSize: 11.75, color: '#64748b' }}>Profile and appearance</div>
           </div>
         </button>
 
         <button className="quick-tile" onClick={() => onNavigate('products')}>
-          <div className="quick-icon" style={{ background: '#ffedd5', color: '#ea580c' }}>
-            <Package size={18} />
+          <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
+            <Package size={17} />
           </div>
           <div>
-            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Freebies & Links</div>
-            <div style={{ fontSize: 11.75, color: '#848078' }}>Attach to AutoDM</div>
+            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Links & Products</div>
+            <div style={{ fontSize: 11.75, color: '#64748b' }}>Manage destination links</div>
           </div>
         </button>
 
-        <button className="quick-tile" onClick={() => onNavigate('simulator')}>
-          <div className="quick-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
-            <FlaskConical size={18} />
+        <button className="quick-tile" onClick={() => onNavigate('audience')}>
+          <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
+            <Users size={17} />
           </div>
           <div>
-            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Test Simulator</div>
-            <div style={{ fontSize: 11.75, color: '#848078' }}>Click buttons live</div>
+            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Audience</div>
+            <div style={{ fontSize: 11.75, color: '#64748b' }}>Contacts and subscribers</div>
           </div>
         </button>
       </div>
@@ -220,12 +220,10 @@ export default function DashboardView({
         <div className="card card-pad">
           <div className="card-header">
             <div>
-              <h3 className="card-title">Automated DM Growth (7 Days)</h3>
-              <p className="card-subtitle">Live webhook deliveries & simulator test triggers.</p>
+              <h3 className="card-title">Direct Message Activity (7 Days)</h3>
+              <p className="card-subtitle">Verified automated messages sent via Instagram API.</p>
             </div>
-            <span className="pill pill-neutral">
-              <Sparkles size={11} /> Live
-            </span>
+            <span className="pill pill-neutral">Live Data</span>
           </div>
           <WeeklyChart series={analytics?.dailySeries || []} />
         </div>
@@ -305,6 +303,14 @@ export default function DashboardView({
           </button>
         </div>
 
+        {topRules.length === 0 ? (
+          <div className="empty-state" style={{ padding: '28px 16px' }}>
+            <span style={{ fontSize: 13.5 }}>No active automations yet. Create your first rule to begin responding automatically.</span>
+            <button className="btn btn-primary btn-sm" onClick={onNewRule}>
+              New Automation
+            </button>
+          </div>
+        ) : (
         <div className="automations-grid">
           {topRules.map((rule) => {
             const mediaItem = mediaById.get(rule.mediaId);
@@ -312,10 +318,10 @@ export default function DashboardView({
               <div className={`flow-card ${rule.active ? '' : 'paused'}`} key={rule.id}>
                 <div
                   className="flow-card-banner"
-                  style={{ background: mediaItem?.accent || 'linear-gradient(135deg, #6d28d9, #db2777)' }}
+                  style={{ background: mediaItem?.accent || 'linear-gradient(135deg, #0f172a, #334155)' }}
                 >
                   {mediaItem?.imageUrl ? <img src={mediaItem.imageUrl} alt={rule.name} /> : null}
-                  <span className="pill" style={{ background: 'rgba(20,20,19,0.72)', color: '#fff' }}>
+                  <span className="pill" style={{ background: 'rgba(15,23,42,0.78)', color: '#fff' }}>
                     {rule.triggerType === 'comment'
                       ? 'Post Comment'
                       : rule.triggerType === 'story_reply'
@@ -324,7 +330,7 @@ export default function DashboardView({
                   </span>
                   {rule.requireFollow ? (
                     <span className="pill" style={{ background: '#ecfdf5', color: '#047857' }}>
-                      Follow-Gate
+                      Follow Required
                     </span>
                   ) : null}
                 </div>
@@ -350,14 +356,15 @@ export default function DashboardView({
                       ))
                     )}
                   </div>
-                  <div style={{ fontSize: 12.5, color: '#848078', marginTop: 'auto' }}>
-                    <strong style={{ color: '#141413' }}>{rule.triggeredCount || 0}</strong> DMs sent
+                  <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 'auto' }}>
+                    <strong style={{ color: '#0f172a' }}>{rule.triggeredCount || 0}</strong> messages sent
                   </div>
                 </div>
               </div>
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

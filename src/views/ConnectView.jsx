@@ -173,15 +173,11 @@ export default function ConnectView({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="alert alert-amber">
-                Connect your Instagram Professional (Creator or Business) account via Meta OAuth, or try the Demo
-                Account right away.
+                Connect your Instagram Professional (Creator or Business) account using a Meta access token below or via OAuth.
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" disabled={busy} onClick={() => runAction(onConnectLive)}>
-                  <Instagram size={16} /> Connect with Instagram
-                </button>
-                <button className="btn btn-secondary" disabled={busy} onClick={() => runAction(onConnectDemo)}>
-                  Use Demo Account
+                  <Instagram size={16} /> Connect with Instagram OAuth
                 </button>
               </div>
             </div>
@@ -256,10 +252,9 @@ export default function ConnectView({
       {/* Quick Connect with Generated Access Token (Single Account) */}
       <form className="card card-pad" onSubmit={handleTokenSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
-          <h3 className="card-title">Quick Connect with Generated Token (Recommended for Personal Use)</h3>
+          <h3 className="card-title">Direct Access Token Connection</h3>
           <p className="card-subtitle">
-            In Meta Dashboard → <strong>2. Generate access tokens</strong>, add your Instagram account, generate a
-            token, and paste it here — PulseDM automatically detects your account, syncs posts, and subscribes webhooks.
+            Paste a Meta Business Integration System-User access token to connect your account, sync media, and register webhook subscriptions automatically.
           </p>
         </div>
         <div className="grid-2" style={{ gap: 12 }}>
@@ -288,7 +283,7 @@ export default function ConnectView({
           <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !tokenInput.trim()}>
             <ShieldCheck size={14} /> {busy ? 'Connecting...' : 'Connect Account with Token'}
           </button>
-          <span className="field-hint">Stored locally in server/data/db.json and never sent back to the browser.</span>
+          <span className="field-hint">Stored securely on the server and never returned to the browser.</span>
         </div>
       </form>
 

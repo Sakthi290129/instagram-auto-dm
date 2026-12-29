@@ -18,18 +18,18 @@ const EMPTY_FORM = {
   name: '',
   triggerType: 'comment',
   matchMode: 'contains',
-  keywords: ['INFO'],
+  keywords: ['LINK'],
   mediaId: 'any',
-  publicCommentReply: 'Just sent it to your DMs! Check your inbox ✨',
-  dmMessage: 'Hey {{username}}! Here is what you asked for — tap below to open it.',
+  publicCommentReply: 'We have sent the link to your direct messages.',
+  dmMessage: 'Hello {{username}}, here is the requested link.',
   buttonLabel: 'Open Link',
   buttonUrl: '',
   requireFollow: true,
-  gateIntroMessage: 'Hey {{username}}! Tap the button below and I will send your link right over.',
-  gateButtonLabel: 'Send Me The Link',
+  gateIntroMessage: 'Hello {{username}}, reply YES to receive the requested link.',
+  gateButtonLabel: 'Send Link',
   followPromptMessage:
-    'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below!',
-  followRetryButtonLabel: 'I Followed — Send',
+    'Please follow @{{account}} first, then tap "I Followed" below to unlock the link.',
+  followRetryButtonLabel: 'I Followed',
   active: true,
 };
 
@@ -53,8 +53,8 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
           gateButtonLabel: initialRule.gateButtonLabel || 'Send Me The Link',
           followPromptMessage:
             initialRule.followPromptMessage ||
-            'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below!',
-          followRetryButtonLabel: initialRule.followRetryButtonLabel || 'I Followed — Send',
+            'Please follow @{{account}} first, then tap "I Followed" below to unlock the link.',
+          followRetryButtonLabel: initialRule.followRetryButtonLabel || 'I Followed',
           active: initialRule.active !== false,
         }
       : EMPTY_FORM,
@@ -334,19 +334,19 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
 
           {/* Step 3: Follow-Gate */}
           <div className="builder-step">
-            <div className="builder-step-head">
+                <div className="builder-step-head">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="step-pill-num" style={{ background: 'linear-gradient(135deg,#6d28d9,#db2777)' }}>
+                <span className="step-pill-num">
                   3
                 </span>
                 <div>
-                  <h3 className="card-title">Ask to follow before unlocking</h3>
-                  <p className="card-subtitle">Verify followers automatically via Instagram API before sending the link.</p>
+                  <h3 className="card-title">Follow verification</h3>
+                  <p className="card-subtitle">Verify follower status via the Instagram API before sending the destination link.</p>
                 </div>
               </div>
               <button
                 type="button"
-                className={`switch violet ${form.requireFollow ? 'on' : ''}`}
+                className={`switch ${form.requireFollow ? 'on' : ''}`}
                 onClick={() => {
                   const next = !form.requireFollow;
                   setForm({ ...form, requireFollow: next });
@@ -527,7 +527,7 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>
           Cancel
         </button>
-        <button type="submit" className="btn btn-gradient" disabled={saving} style={{ minWidth: 160 }}>
+        <button type="submit" className="btn btn-primary" disabled={saving} style={{ minWidth: 160 }}>
           {saving ? 'Publishing...' : initialRule ? 'Save Flow' : 'Publish Flow'}
         </button>
       </div>

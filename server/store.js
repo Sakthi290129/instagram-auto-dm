@@ -7,126 +7,38 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 
-export const SAMPLE_MEDIA = [
-  {
-    id: 'media_reel_01',
-    media_type: 'REEL',
-    caption: '5 AI tools that save me 10 hours every week — comment "GUIDE" for the full PDF link!',
-    permalink: 'https://instagram.com/p/example1',
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    like_count: 1842,
-    comments_count: 312,
-    accent: 'linear-gradient(135deg, #F58529 0%, #DD2A7B 55%, #8134AF 100%)',
-  },
-  {
-    id: 'media_post_02',
-    media_type: 'CAROUSEL_ALBUM',
-    caption: 'My complete Notion creator dashboard setup. Drop "TEMPLATE" below and I will DM it to you.',
-    permalink: 'https://instagram.com/p/example2',
-    timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    like_count: 964,
-    comments_count: 189,
-    accent: 'linear-gradient(135deg, #515BD4 0%, #8134AF 50%, #DD2A7B 100%)',
-  },
-  {
-    id: 'media_reel_03',
-    media_type: 'REEL',
-    caption: 'Behind the scenes of our product launch shoot + pricing breakdown. Comment "PRICE" for details.',
-    permalink: 'https://instagram.com/p/example3',
-    timestamp: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
-    like_count: 2310,
-    comments_count: 428,
-    accent: 'linear-gradient(135deg, #0EA5E9 0%, #6366F1 55%, #A855F7 100%)',
-  },
-  {
-    id: 'media_post_04',
-    media_type: 'IMAGE',
-    caption: 'Free workshop this Saturday: automating leads on Instagram without spam. Comment "SEAT".',
-    permalink: 'https://instagram.com/p/example4',
-    timestamp: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
-    like_count: 745,
-    comments_count: 96,
-    accent: 'linear-gradient(135deg, #F97316 0%, #EC4899 60%, #9333EA 100%)',
-  },
-];
+export const SAMPLE_MEDIA = [];
 
-function hoursAgo(hours) {
-  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
-}
-
-function defaultProducts() {
-  return [
-    {
-      id: 'prod_guide_01',
-      title: 'Free AI Productivity Guide',
-      subtitle: '5 workflows that save 10 hours every week (PDF)',
-      category: 'FREEBIE',
-      priceLabel: 'Free',
-      url: 'https://example.com/ai-guide',
-      accent: 'linear-gradient(135deg, #6D28D9 0%, #DB2777 100%)',
-      clicks: 42,
-      visibleInBio: true,
-      featured: true,
-      createdAt: hoursAgo(200),
-    },
-    {
-      id: 'prod_notion_02',
-      title: 'Creator Content OS Template',
-      subtitle: 'Plan reels, hooks, sponsors & Auto-DMs in Notion',
-      category: 'TEMPLATE',
-      priceLabel: '$19',
-      url: 'https://example.com/notion-template',
-      accent: 'linear-gradient(135deg, #0F172A 0%, #4338CA 100%)',
-      clicks: 28,
-      visibleInBio: true,
-      featured: false,
-      createdAt: hoursAgo(160),
-    },
-    {
-      id: 'prod_call_03',
-      title: '1:1 Strategy Call (30 min)',
-      subtitle: 'Instagram growth, content audit & automation setup',
-      category: 'BOOKING',
-      priceLabel: '$49',
-      url: 'https://example.com/booking',
-      accent: 'linear-gradient(135deg, #EA580C 0%, #E11D48 100%)',
-      clicks: 16,
-      visibleInBio: true,
-      featured: false,
-      createdAt: hoursAgo(110),
-    },
-    {
-      id: 'prod_comm_04',
-      title: 'Private Creators Club',
-      subtitle: 'Weekly hooks, trends & live Q&A community',
-      category: 'COMMUNITY',
-      priceLabel: 'Free',
-      url: 'https://example.com/club',
-      accent: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
-      clicks: 21,
-      visibleInBio: true,
-      featured: false,
-      createdAt: hoursAgo(80),
-    },
-  ];
-}
+const SEEDED_AUTOMATION_IDS = new Set([
+  'auto_guide_01',
+  'auto_template_02',
+  'auto_price_03',
+  'auto_story_04',
+]);
+const SEEDED_PRODUCT_IDS = new Set([
+  'prod_guide_01',
+  'prod_notion_02',
+  'prod_call_03',
+  'prod_comm_04',
+]);
+const SEEDED_EMAIL_IDS = new Set(['lead_email_1', 'lead_email_2']);
 
 function defaultBioPage(account) {
-  const handle = account?.username || 'sakthieee._';
+  const handle = account?.username || 'creator';
   return {
-    handle: handle.replace(/\.+$/, '').replace(/[^a-zA-Z0-9._-]/g, '') || 'creator',
+    handle: handle.replace(/[^a-zA-Z0-9._-]/g, '') || 'creator',
     displayName: account?.name || handle,
-    tagline: 'Creator • Tech, AI Workflows & Digital Resources ✨',
+    tagline: '',
     verified: true,
-    theme: 'editorial',
+    theme: 'pure',
     showEmailCapture: true,
-    emailCaptureTitle: 'Get my weekly creator drops',
-    emailCaptureCta: 'Join Free',
+    emailCaptureTitle: 'Subscribe for updates',
+    emailCaptureCta: 'Subscribe',
     instagramUrl: `https://instagram.com/${encodeURIComponent(handle)}`,
     youtubeUrl: '',
     twitterUrl: '',
     websiteUrl: '',
-    profileViews: 318,
+    profileViews: 0,
   };
 }
 
@@ -134,253 +46,15 @@ function createInitialDb() {
   return {
     account: null,
     media: [],
-    products: defaultProducts(),
+    products: [],
     bioPage: defaultBioPage(null),
-    emailLeads: [
-      {
-        id: 'lead_email_1',
-        email: 'maya.creates@example.com',
-        source: 'bio_page',
-        createdAt: hoursAgo(9),
-      },
-      {
-        id: 'lead_email_2',
-        email: 'arjun.builds@example.com',
-        source: 'bio_page',
-        createdAt: hoursAgo(38),
-      },
-    ],
-    automations: [
-      {
-        id: 'auto_guide_01',
-        name: 'Free AI Guide — Comment to DM',
-        triggerType: 'comment',
-        matchMode: 'contains',
-        keywords: ['GUIDE', 'PDF', 'INFO'],
-        mediaId: 'media_reel_01',
-        mediaCaption: '5 AI tools that save me 10 hours every week',
-        publicCommentReply: 'Just sent you the guide link in your DMs! Check your inbox ✨',
-        dmMessage:
-          'Hey {{username}}! Thanks for commenting "{{keyword}}" 👋 Here is your free AI Productivity Guide with all 5 tools and prompts.',
-        buttonLabel: 'Open Free Guide',
-        buttonUrl: 'https://example.com/ai-guide',
-        requireFollow: true,
-        gateIntroMessage:
-          'Hey {{username}}! Thanks for commenting "{{keyword}}" 👋 Tap the button below to unlock your free AI Productivity Guide.',
-        gateButtonLabel: 'Send Me The Guide',
-        followPromptMessage:
-          'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below and I will unlock your link right away!',
-        followRetryButtonLabel: 'I Followed — Send',
-        active: true,
-        triggeredCount: 48,
-        createdAt: hoursAgo(240),
-        updatedAt: hoursAgo(6),
-      },
-      {
-        id: 'auto_template_02',
-        name: 'Notion Template Drop',
-        triggerType: 'comment',
-        matchMode: 'contains',
-        keywords: ['TEMPLATE', 'NOTION'],
-        mediaId: 'media_post_02',
-        mediaCaption: 'My complete Notion creator dashboard setup',
-        publicCommentReply: 'Sent it straight to your DMs!',
-        dmMessage:
-          'Hey {{username}}! Here is the Notion Creator Dashboard you asked for. Duplicate it in one click and make it yours 🚀',
-        buttonLabel: 'Duplicate Template',
-        buttonUrl: 'https://example.com/notion-template',
-        active: true,
-        triggeredCount: 31,
-        createdAt: hoursAgo(180),
-        updatedAt: hoursAgo(12),
-      },
-      {
-        id: 'auto_price_03',
-        name: 'Pricing & Packages DM',
-        triggerType: 'dm_keyword',
-        matchMode: 'contains',
-        keywords: ['PRICE', 'COST', 'RATE', 'PLAN'],
-        mediaId: 'any',
-        mediaCaption: 'Any incoming DM',
-        publicCommentReply: '',
-        dmMessage:
-          'Hi {{username}}! Happy to share our pricing. Starter starts at $49/mo and Creator Pro is $99/mo. Tap below to compare plans.',
-        buttonLabel: 'View Pricing',
-        buttonUrl: 'https://example.com/pricing',
-        active: true,
-        triggeredCount: 19,
-        createdAt: hoursAgo(140),
-        updatedAt: hoursAgo(18),
-      },
-      {
-        id: 'auto_story_04',
-        name: 'Story Reply Welcome',
-        triggerType: 'story_reply',
-        matchMode: 'any',
-        keywords: [],
-        mediaId: 'any',
-        mediaCaption: 'Any story reply',
-        publicCommentReply: '',
-        dmMessage:
-          'Appreciate the story reply, {{username}}! Reply with "GUIDE" anytime if you want our free creator toolkit.',
-        buttonLabel: 'Browse Toolkit',
-        buttonUrl: 'https://example.com/toolkit',
-        active: false,
-        triggeredCount: 7,
-        createdAt: hoursAgo(96),
-        updatedAt: hoursAgo(30),
-      },
-    ],
-    logs: [
-      {
-        id: 'log_seed_1',
-        source: 'demo',
-        triggerType: 'comment',
-        senderUsername: 'maya.creates',
-        senderId: 'igsid_1001',
-        mediaId: 'media_reel_01',
-        eventId: 'cmt_seed_1001',
-        incomingText: 'Can you send the GUIDE please!',
-        matchedKeyword: 'GUIDE',
-        automationId: 'auto_guide_01',
-        automationName: 'Free AI Guide — Comment to DM',
-        replyText:
-          'Hey maya.creates! Thanks for commenting "GUIDE" 👋 Here is your free AI Productivity Guide with all 5 tools and prompts.',
-        buttonLabel: 'Open Free Guide',
-        buttonUrl: 'https://example.com/ai-guide',
-        publicReplySent: true,
-        status: 'simulated',
-        reason: 'Matched active rule (demo mode)',
-        createdAt: hoursAgo(2),
-      },
-      {
-        id: 'log_seed_2',
-        source: 'demo',
-        triggerType: 'dm_keyword',
-        senderUsername: 'arjun.builds',
-        senderId: 'igsid_1002',
-        mediaId: null,
-        eventId: 'msg_seed_1002',
-        incomingText: 'Hey what is the price for your setup?',
-        matchedKeyword: 'PRICE',
-        automationId: 'auto_price_03',
-        automationName: 'Pricing & Packages DM',
-        replyText:
-          'Hi arjun.builds! Happy to share our pricing. Starter starts at $49/mo and Creator Pro is $99/mo. Tap below to compare plans.',
-        buttonLabel: 'View Pricing',
-        buttonUrl: 'https://example.com/pricing',
-        publicReplySent: false,
-        status: 'simulated',
-        reason: 'Matched active rule (demo mode)',
-        createdAt: hoursAgo(11),
-      },
-      {
-        id: 'log_seed_3',
-        source: 'demo',
-        triggerType: 'comment',
-        senderUsername: 'lin.studio',
-        senderId: 'igsid_1003',
-        mediaId: 'media_post_02',
-        eventId: 'cmt_seed_1003',
-        incomingText: 'TEMPLATE 🙌',
-        matchedKeyword: 'TEMPLATE',
-        automationId: 'auto_template_02',
-        automationName: 'Notion Template Drop',
-        replyText:
-          'Hey lin.studio! Here is the Notion Creator Dashboard you asked for. Duplicate it in one click and make it yours 🚀',
-        buttonLabel: 'Duplicate Template',
-        buttonUrl: 'https://example.com/notion-template',
-        publicReplySent: true,
-        status: 'simulated',
-        reason: 'Matched active rule (demo mode)',
-        createdAt: hoursAgo(26),
-      },
-      {
-        id: 'log_seed_4',
-        source: 'demo',
-        triggerType: 'comment',
-        senderUsername: 'dev.karthik',
-        senderId: 'igsid_1004',
-        mediaId: 'media_reel_01',
-        eventId: 'cmt_seed_1004',
-        incomingText: 'info!',
-        matchedKeyword: 'INFO',
-        automationId: 'auto_guide_01',
-        automationName: 'Free AI Guide — Comment to DM',
-        replyText:
-          'Hey dev.karthik! Thanks for commenting "INFO" 👋 Here is your free AI Productivity Guide with all 5 tools and prompts.',
-        buttonLabel: 'Open Free Guide',
-        buttonUrl: 'https://example.com/ai-guide',
-        publicReplySent: true,
-        status: 'simulated',
-        reason: 'Matched active rule (demo mode)',
-        createdAt: hoursAgo(49),
-      },
-      {
-        id: 'log_seed_5',
-        source: 'demo',
-        triggerType: 'comment',
-        senderUsername: 'sofia.edits',
-        senderId: 'igsid_1005',
-        mediaId: 'media_reel_03',
-        eventId: 'cmt_seed_1005',
-        incomingText: 'Love the lighting in this video!',
-        matchedKeyword: null,
-        automationId: null,
-        automationName: null,
-        replyText: null,
-        buttonLabel: null,
-        buttonUrl: null,
-        publicReplySent: false,
-        status: 'skipped',
-        reason: 'No matching active automation rule',
-        createdAt: hoursAgo(74),
-      },
-      {
-        id: 'log_seed_6',
-        source: 'demo',
-        triggerType: 'comment',
-        senderUsername: 'nina.growth',
-        senderId: 'igsid_1006',
-        mediaId: 'media_reel_01',
-        eventId: 'cmt_seed_1006',
-        incomingText: 'GUIDE please',
-        matchedKeyword: 'GUIDE',
-        automationId: 'auto_guide_01',
-        automationName: 'Free AI Guide — Comment to DM',
-        replyText:
-          'Hey nina.growth! Thanks for commenting "GUIDE" 👋 Here is your free AI Productivity Guide with all 5 tools and prompts.',
-        buttonLabel: 'Open Free Guide',
-        buttonUrl: 'https://example.com/ai-guide',
-        publicReplySent: true,
-        status: 'simulated',
-        reason: 'Matched active rule (demo mode)',
-        createdAt: hoursAgo(102),
-      },
-      {
-        id: 'log_seed_7',
-        source: 'demo',
-        triggerType: 'dm_keyword',
-        senderUsername: 'rahul.agency',
-        senderId: 'igsid_1007',
-        mediaId: null,
-        eventId: 'msg_seed_1007',
-        incomingText: 'Can you share your rate?',
-        matchedKeyword: 'RATE',
-        automationId: 'auto_price_03',
-        automationName: 'Pricing & Packages DM',
-        replyText:
-          'Hi rahul.agency! Happy to share our pricing. Starter starts at $49/mo and Creator Pro is $99/mo. Tap below to compare plans.',
-        buttonLabel: 'View Pricing',
-        buttonUrl: 'https://example.com/pricing',
-        publicReplySent: false,
-        status: 'simulated',
-        reason: 'Matched active rule (demo mode)',
-        createdAt: hoursAgo(125),
-      },
-    ],
+    emailLeads: [],
+    automations: [],
+    logs: [],
     processedEventIds: [],
+    pendingFollowChecks: {},
     oauthStates: {},
+    metaCleanedDemoV1: true,
   };
 }
 
@@ -402,32 +76,54 @@ function normalizeDb(db) {
   db.automations ||= [];
   db.logs ||= [];
   db.media ||= [];
+  db.products ||= [];
+  db.emailLeads ||= [];
   db.processedEventIds ||= [];
+  db.pendingFollowChecks ||= {};
   db.oauthStates ||= {};
   let mutated = false;
-  if (!Array.isArray(db.products)) {
-    db.products = defaultProducts();
-    mutated = true;
-  }
+
   if (!db.bioPage) {
     db.bioPage = defaultBioPage(db.account);
     mutated = true;
   }
-  if (!Array.isArray(db.emailLeads)) {
-    db.emailLeads = [];
+
+  // One-time cleanup: remove seeded demo/fake data while preserving 100% of real account, flows, and live logs
+  if (!db.metaCleanedDemoV1) {
+    const beforeAuto = db.automations.length;
+    db.automations = db.automations.filter((a) => !SEEDED_AUTOMATION_IDS.has(a.id));
+    if (db.automations.length !== beforeAuto) mutated = true;
+
+    const beforeProd = db.products.length;
+    db.products = db.products.filter((p) => !SEEDED_PRODUCT_IDS.has(p.id));
+    if (db.products.length !== beforeProd) mutated = true;
+
+    const beforeLogs = db.logs.length;
+    db.logs = db.logs.filter((l) => !String(l.id || '').startsWith('log_seed_') && l.source !== 'demo');
+    if (db.logs.length !== beforeLogs) mutated = true;
+
+    const beforeEmails = db.emailLeads.length;
+    db.emailLeads = db.emailLeads.filter((e) => !SEEDED_EMAIL_IDS.has(e.id));
+    if (db.emailLeads.length !== beforeEmails) mutated = true;
+
+    if (db.bioPage && typeof db.bioPage.tagline === 'string' && db.bioPage.tagline.includes('Tech, AI Workflows')) {
+      db.bioPage.tagline = '';
+      mutated = true;
+    }
+    if (db.bioPage && db.bioPage.profileViews === 318) {
+      db.bioPage.profileViews = 0;
+      mutated = true;
+    }
+    if (db.bioPage && db.bioPage.emailCaptureTitle === 'Get my weekly creator drops') {
+      db.bioPage.emailCaptureTitle = 'Subscribe for updates';
+      db.bioPage.emailCaptureCta = 'Subscribe';
+      mutated = true;
+    }
+
+    db.metaCleanedDemoV1 = true;
     mutated = true;
   }
-  const guideRule = db.automations.find((a) => a.id === 'auto_guide_01');
-  if (guideRule && typeof guideRule.requireFollow !== 'boolean') {
-    guideRule.requireFollow = true;
-    guideRule.gateIntroMessage =
-      'Hey {{username}}! Thanks for commenting "{{keyword}}" 👋 Tap the button below to unlock your free AI Productivity Guide.';
-    guideRule.gateButtonLabel = 'Send Me The Guide';
-    guideRule.followPromptMessage =
-      'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below and I will unlock your link right away!';
-    guideRule.followRetryButtonLabel = 'I Followed — Send';
-    mutated = true;
-  }
+
   return { db, mutated };
 }
 
@@ -479,13 +175,12 @@ export async function initStore() {
           const { db, mutated } = normalizeDb(rows[0].data);
           dbCache = db;
           if (mutated) await flushToSupabase(dbCache);
-          console.log('PulseDM storage: Supabase (permanent cloud DB) connected');
+          console.log('PulseDM storage: Supabase (real-data mode) connected');
           return dbCache;
         }
-        // Seed initial state into Supabase
         dbCache = loadLocalDb();
         await flushToSupabase(dbCache);
-        console.log('PulseDM storage: Supabase initialized with starter state');
+        console.log('PulseDM storage: Supabase initialized clean');
         return dbCache;
       }
       console.error(`Supabase load returned HTTP ${res.status} — falling back to local file`);
