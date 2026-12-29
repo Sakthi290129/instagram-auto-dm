@@ -1042,11 +1042,30 @@ app.post('/webhooks/instagram', async (req, res) => {
       }
       if (!item.message || item.message.is_echo) continue;
       const isStoryReply = Boolean(item.message.reply_to?.story);
+      const senderId = item.sender?.id || null;
+      const dbSnap = loadDb();
+      const pending = senderId && dbSnap.pendingFollowChecks?.[senderId];
+      // If the user is replying to our initial comment-based Follow-Gate DM, run the follow verification now!
+      if (pending && !isStoryReply) {
+        delete dbSnap.pendingFollowChecks[senderId];
+        saveDb(dbSnap);
+        await processPostbackEvent({
+          source: 'webhook',
+          senderId,
+          senderUsername: item.sender?.username || pending.senderUsername || 'instagram_user',
+          eventId: item.message.mid || generateId('pb'),
+          payload: `CHECK_FOLLOW:${pending.automationId}`,
+          buttonTitle: item.message.text || 'Reply to unlock',
+          simulatedFollows: false,
+          rawPayload: item,
+        });
+        continue;
+      }
       await processIncomingEvent({
         source: 'webhook',
         triggerType: isStoryReply ? 'story_reply' : 'dm_keyword',
-        senderId: item.sender?.id || null,
-        senderUsername: item.sender?.username || item.sender?.id || 'instagram_user',
+        senderId,
+        senderUsername: item.sender?.username || senderId || 'instagram_user',
         mediaId: null,
         eventId: item.message.mid || null,
         text: item.message.text || '',

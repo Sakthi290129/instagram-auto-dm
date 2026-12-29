@@ -371,7 +371,9 @@ export async function processIncomingEvent({
   let status = isLive ? 'sent' : 'simulated';
   let reason = isFollowGate
     ? isLive
-      ? 'Follow-Gate button sent — waiting for user click'
+      ? triggerType === 'comment'
+        ? 'Private Reply sent asking user to reply to verify follow status'
+        : 'Follow-Gate button sent — waiting for user click'
       : 'Simulated Follow-Gate button (click button in preview to test follow check)'
     : isLive
       ? `Sent via Instagram Graph API (${GRAPH_VERSION})`
@@ -383,24 +385,49 @@ export async function processIncomingEvent({
 
   if (isLive) {
     try {
-      const dmResult = isFollowGate
-        ? await sendButtonTemplateDm({
-            account: db.account,
-            triggerType,
-            recipientId: senderId,
-            commentId: triggerType === 'comment' ? eventId : null,
-            text: replyText,
-            buttons: interactiveButtons,
-          })
-        : await sendInstagramDm({
-            account: db.account,
-            triggerType,
-            recipientId: senderId,
-            commentId: triggerType === 'comment' ? eventId : null,
-            text: replyText,
-            buttonLabel: rule.buttonLabel,
-            buttonUrl: rule.buttonUrl,
-          });
+      let dmResult;
+      if (isFollowGate && triggerType === 'comment') {
+        // Meta Private Replies (recipient.comment_id) only accept plain text (no button_template attachments).
+        // Save a pending Follow-Gate check so when the user replies to this DM, we verify follow status
+        // and send the rich Follow / Reward Button Template inside the open 24-hour window.
+        db.pendingFollowChecks ||= {};
+        if (senderId) {
+          db.pendingFollowChecks[senderId] = {
+            automationId: rule.id,
+            senderUsername: senderUsername || 'instagram_user',
+            createdAt: new Date().toISOString(),
+          };
+        }
+        const safeText = `${replyText}\n\nReply "YES" right here and I'll check & send your link instantly!`;
+        dmResult = await sendInstagramDm({
+          account: db.account,
+          triggerType,
+          recipientId: senderId,
+          commentId: eventId,
+          text: safeText,
+          buttonLabel: '',
+          buttonUrl: '',
+        });
+      } else if (isFollowGate) {
+        dmResult = await sendButtonTemplateDm({
+          account: db.account,
+          triggerType,
+          recipientId: senderId,
+          commentId: null,
+          text: replyText,
+          buttons: interactiveButtons,
+        });
+      } else {
+        dmResult = await sendInstagramDm({
+          account: db.account,
+          triggerType,
+          recipientId: senderId,
+          commentId: triggerType === 'comment' ? eventId : null,
+          text: replyText,
+          buttonLabel: rule.buttonLabel,
+          buttonUrl: rule.buttonUrl,
+        });
+      }
       apiResponse = dmResult.response;
       steps.push({
         stage: 'dm_sent',
