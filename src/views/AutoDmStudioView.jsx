@@ -154,13 +154,14 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
       onCancel();
     } catch (err) {
       setError(err.message || 'Could not save flow.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 86 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>
@@ -519,6 +520,16 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
 
           <PhonePreview account={account} thread={buildPreviewThread()} />
         </div>
+      </div>
+
+      {/* Always-visible Sticky Bottom Publish Bar (especially helpful on mobile) */}
+      <div className="builder-sticky-bar">
+        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-gradient" disabled={saving} style={{ minWidth: 160 }}>
+          {saving ? 'Publishing...' : initialRule ? 'Save Flow' : 'Publish Flow'}
+        </button>
       </div>
     </form>
   );
