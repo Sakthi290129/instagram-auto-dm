@@ -54,10 +54,102 @@ function hoursAgo(hours) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 }
 
+function defaultProducts() {
+  return [
+    {
+      id: 'prod_guide_01',
+      title: 'Free AI Productivity Guide',
+      subtitle: '5 workflows that save 10 hours every week (PDF)',
+      category: 'FREEBIE',
+      priceLabel: 'Free',
+      url: 'https://example.com/ai-guide',
+      accent: 'linear-gradient(135deg, #6D28D9 0%, #DB2777 100%)',
+      clicks: 42,
+      visibleInBio: true,
+      featured: true,
+      createdAt: hoursAgo(200),
+    },
+    {
+      id: 'prod_notion_02',
+      title: 'Creator Content OS Template',
+      subtitle: 'Plan reels, hooks, sponsors & Auto-DMs in Notion',
+      category: 'TEMPLATE',
+      priceLabel: '$19',
+      url: 'https://example.com/notion-template',
+      accent: 'linear-gradient(135deg, #0F172A 0%, #4338CA 100%)',
+      clicks: 28,
+      visibleInBio: true,
+      featured: false,
+      createdAt: hoursAgo(160),
+    },
+    {
+      id: 'prod_call_03',
+      title: '1:1 Strategy Call (30 min)',
+      subtitle: 'Instagram growth, content audit & automation setup',
+      category: 'BOOKING',
+      priceLabel: '$49',
+      url: 'https://example.com/booking',
+      accent: 'linear-gradient(135deg, #EA580C 0%, #E11D48 100%)',
+      clicks: 16,
+      visibleInBio: true,
+      featured: false,
+      createdAt: hoursAgo(110),
+    },
+    {
+      id: 'prod_comm_04',
+      title: 'Private Creators Club',
+      subtitle: 'Weekly hooks, trends & live Q&A community',
+      category: 'COMMUNITY',
+      priceLabel: 'Free',
+      url: 'https://example.com/club',
+      accent: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
+      clicks: 21,
+      visibleInBio: true,
+      featured: false,
+      createdAt: hoursAgo(80),
+    },
+  ];
+}
+
+function defaultBioPage(account) {
+  const handle = account?.username || 'sakthieee._';
+  return {
+    handle: handle.replace(/\.+$/, '').replace(/[^a-zA-Z0-9._-]/g, '') || 'creator',
+    displayName: account?.name || handle,
+    tagline: 'Creator • Tech, AI Workflows & Digital Resources ✨',
+    verified: true,
+    theme: 'editorial',
+    showEmailCapture: true,
+    emailCaptureTitle: 'Get my weekly creator drops',
+    emailCaptureCta: 'Join Free',
+    instagramUrl: `https://instagram.com/${encodeURIComponent(handle)}`,
+    youtubeUrl: '',
+    twitterUrl: '',
+    websiteUrl: '',
+    profileViews: 318,
+  };
+}
+
 function createInitialDb() {
   return {
     account: null,
     media: [],
+    products: defaultProducts(),
+    bioPage: defaultBioPage(null),
+    emailLeads: [
+      {
+        id: 'lead_email_1',
+        email: 'maya.creates@example.com',
+        source: 'bio_page',
+        createdAt: hoursAgo(9),
+      },
+      {
+        id: 'lead_email_2',
+        email: 'arjun.builds@example.com',
+        source: 'bio_page',
+        createdAt: hoursAgo(38),
+      },
+    ],
     automations: [
       {
         id: 'auto_guide_01',
@@ -316,6 +408,19 @@ export function loadDb() {
     dbCache.media ||= [];
     dbCache.processedEventIds ||= [];
     dbCache.oauthStates ||= {};
+    let mutated = false;
+    if (!Array.isArray(dbCache.products)) {
+      dbCache.products = defaultProducts();
+      mutated = true;
+    }
+    if (!dbCache.bioPage) {
+      dbCache.bioPage = defaultBioPage(dbCache.account);
+      mutated = true;
+    }
+    if (!Array.isArray(dbCache.emailLeads)) {
+      dbCache.emailLeads = [];
+      mutated = true;
+    }
     // Backfill Follow-Gate fields on existing starter rule
     const guideRule = dbCache.automations.find((a) => a.id === 'auto_guide_01');
     if (guideRule && typeof guideRule.requireFollow !== 'boolean') {
@@ -326,8 +431,9 @@ export function loadDb() {
       guideRule.followPromptMessage =
         'Quick step before I send it 🙌 Please follow @{{account}} first, then tap "I Followed — Send" below and I will unlock your link right away!';
       guideRule.followRetryButtonLabel = 'I Followed — Send';
-      saveDb(dbCache);
+      mutated = true;
     }
+    if (mutated) saveDb(dbCache);
     return dbCache;
   } catch {
     dbCache = createInitialDb();

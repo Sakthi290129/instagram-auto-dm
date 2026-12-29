@@ -64,6 +64,7 @@ export default function PhonePreview({
 
   return (
     <div className="phone-frame">
+      <div className="phone-notch" />
       <div className="phone-screen">
         <div className="phone-header">
           <div className="avatar-ring" style={{ width: 28, height: 28 }}>

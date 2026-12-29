@@ -25,6 +25,16 @@ export const api = {
   toggleAutomation: (id, active) =>
     request(`/api/automations/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) }),
   deleteAutomation: (id) => request(`/api/automations/${id}`, { method: 'DELETE' }),
+  getProducts: () => request('/api/products'),
+  createProduct: (body) => request('/api/products', { method: 'POST', body: JSON.stringify(body) }),
+  updateProduct: (id, body) => request(`/api/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteProduct: (id) => request(`/api/products/${id}`, { method: 'DELETE' }),
+  trackProductClick: (id) => request(`/api/products/${id}/click`, { method: 'POST' }),
+  getBio: () => request('/api/bio'),
+  saveBio: (body) => request('/api/bio', { method: 'PUT', body: JSON.stringify(body) }),
+  trackBioView: () => request('/api/bio/view', { method: 'POST' }),
+  submitLeadOptin: (email) => request('/api/leads/optin', { method: 'POST', body: JSON.stringify({ email }) }),
+  getLeads: () => request('/api/leads'),
   getLogs: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.status && params.status !== 'all') qs.set('status', params.status);

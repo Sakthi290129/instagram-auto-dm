@@ -631,7 +631,11 @@ app.get('/api/analytics', (_req, res) => {
   const db = loadDb();
   const sentOrSimulated = db.logs.filter((l) => l.status === 'sent' || l.status === 'simulated');
   const commentsMatched = sentOrSimulated.filter((l) => l.triggerType === 'comment').length;
+  const followVerified = db.logs.filter((l) => l.matchedKeyword === 'FOLLOW_VERIFIED').length;
+  const followAsked = db.logs.filter((l) => l.status === 'follow_required').length;
   const totalTriggered = db.automations.reduce((sum, a) => sum + (a.triggeredCount || 0), 0);
+  const totalBioClicks = (db.products || []).reduce((sum, p) => sum + (p.clicks || 0), 0);
+  const uniqueUsers = new Set(db.logs.map((l) => l.senderUsername).filter(Boolean)).size;
   const replyRate =
     db.logs.length > 0 ? Math.round((sentOrSimulated.length / db.logs.length) * 100) : 0;
 
@@ -654,8 +658,198 @@ app.get('/api/analytics', (_req, res) => {
     commentsMatched,
     recentEvents: db.logs.length,
     replyRate,
+    followVerified,
+    followAsked,
+    totalBioClicks,
+    bioProfileViews: db.bioPage?.profileViews || 0,
+    totalLeads: uniqueUsers + (db.emailLeads || []).length,
     dailySeries: days,
   });
+});
+
+// Storefront Products & Freebies CRUD
+app.get('/api/products', (_req, res) => {
+  const db = loadDb();
+  res.json({ products: db.products || [] });
+});
+
+app.post('/api/products', (req, res) => {
+  const title = String(req.body?.title || '').trim();
+  const url = String(req.body?.url || '').trim();
+  if (!title) return res.status(400).json({ error: 'Product title is required.' });
+  if (!url || !isSafeHttpUrl(url)) {
+    return res.status(400).json({ error: 'Enter a valid https:// or http:// URL.' });
+  }
+  const palette = [
+    'linear-gradient(135deg, #6D28D9 0%, #DB2777 100%)',
+    'linear-gradient(135deg, #0F172A 0%, #4338CA 100%)',
+    'linear-gradient(135deg, #EA580C 0%, #E11D48 100%)',
+    'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
+  ];
+  const db = loadDb();
+  const item = {
+    id: generateId('prod'),
+    title,
+    subtitle: String(req.body?.subtitle || '').trim(),
+    category: String(req.body?.category || 'LINK').trim().toUpperCase(),
+    priceLabel: String(req.body?.priceLabel || 'Free').trim() || 'Free',
+    url,
+    accent: req.body?.accent || palette[(db.products || []).length % palette.length],
+    clicks: 0,
+    visibleInBio: req.body?.visibleInBio !== false,
+    featured: Boolean(req.body?.featured),
+    createdAt: new Date().toISOString(),
+  };
+  db.products = [item, ...(db.products || [])];
+  saveDb(db);
+  res.status(201).json({ product: item });
+});
+
+app.put('/api/products/:id', (req, res) => {
+  const db = loadDb();
+  const idx = (db.products || []).findIndex((p) => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Product not found.' });
+  const existing = db.products[idx];
+  const url = req.body?.url !== undefined ? String(req.body.url || '').trim() : existing.url;
+  if (url && !isSafeHttpUrl(url)) {
+    return res.status(400).json({ error: 'URL must start with https:// or http://.' });
+  }
+  db.products[idx] = {
+    ...existing,
+    title: req.body?.title !== undefined ? String(req.body.title).trim() || existing.title : existing.title,
+    subtitle: req.body?.subtitle !== undefined ? String(req.body.subtitle).trim() : existing.subtitle,
+    category: req.body?.category !== undefined ? String(req.body.category).trim().toUpperCase() : existing.category,
+    priceLabel: req.body?.priceLabel !== undefined ? String(req.body.priceLabel).trim() || 'Free' : existing.priceLabel,
+    url,
+    accent: req.body?.accent || existing.accent,
+    visibleInBio: typeof req.body?.visibleInBio === 'boolean' ? req.body.visibleInBio : existing.visibleInBio,
+    featured: typeof req.body?.featured === 'boolean' ? req.body.featured : existing.featured,
+  };
+  saveDb(db);
+  res.json({ product: db.products[idx] });
+});
+
+app.delete('/api/products/:id', (req, res) => {
+  const db = loadDb();
+  db.products = (db.products || []).filter((p) => p.id !== req.params.id);
+  saveDb(db);
+  res.json({ ok: true });
+});
+
+app.post('/api/products/:id/click', (req, res) => {
+  const db = loadDb();
+  const item = (db.products || []).find((p) => p.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Not found' });
+  item.clicks = (item.clicks || 0) + 1;
+  saveDb(db);
+  res.json({ clicks: item.clicks });
+});
+
+// Link-in-Bio Page Editor & Public Data
+app.get('/api/bio', (_req, res) => {
+  const db = loadDb();
+  res.json({
+    bioPage: db.bioPage,
+    products: db.products || [],
+    account: sanitizeAccount(db.account),
+  });
+});
+
+app.put('/api/bio', (req, res) => {
+  const db = loadDb();
+  const curr = db.bioPage || {};
+  const allowedThemes = ['editorial', 'pure', 'obsidian', 'sunset'];
+  const nextTheme = allowedThemes.includes(req.body?.theme) ? req.body.theme : curr.theme || 'editorial';
+  const cleanHandle = String(req.body?.handle ?? curr.handle ?? 'creator')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '') || 'creator';
+
+  db.bioPage = {
+    ...curr,
+    handle: cleanHandle,
+    displayName: String(req.body?.displayName ?? curr.displayName ?? '').trim() || cleanHandle,
+    tagline: String(req.body?.tagline ?? curr.tagline ?? '').trim(),
+    verified: typeof req.body?.verified === 'boolean' ? req.body.verified : Boolean(curr.verified),
+    theme: nextTheme,
+    showEmailCapture:
+      typeof req.body?.showEmailCapture === 'boolean' ? req.body.showEmailCapture : Boolean(curr.showEmailCapture),
+    emailCaptureTitle: String(req.body?.emailCaptureTitle ?? curr.emailCaptureTitle ?? 'Get weekly updates').trim(),
+    emailCaptureCta: String(req.body?.emailCaptureCta ?? curr.emailCaptureCta ?? 'Subscribe').trim(),
+    instagramUrl: String(req.body?.instagramUrl ?? curr.instagramUrl ?? '').trim(),
+    youtubeUrl: String(req.body?.youtubeUrl ?? curr.youtubeUrl ?? '').trim(),
+    twitterUrl: String(req.body?.twitterUrl ?? curr.twitterUrl ?? '').trim(),
+    websiteUrl: String(req.body?.websiteUrl ?? curr.websiteUrl ?? '').trim(),
+  };
+  saveDb(db);
+  res.json({ bioPage: db.bioPage });
+});
+
+app.post('/api/bio/view', (_req, res) => {
+  const db = loadDb();
+  if (db.bioPage) {
+    db.bioPage.profileViews = (db.bioPage.profileViews || 0) + 1;
+    saveDb(db);
+  }
+  res.json({ profileViews: db.bioPage?.profileViews || 0 });
+});
+
+app.post('/api/leads/optin', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+  const db = loadDb();
+  db.emailLeads ||= [];
+  if (!db.emailLeads.some((l) => l.email === email)) {
+    db.emailLeads.unshift({
+      id: generateId('email'),
+      email,
+      source: 'bio_page',
+      createdAt: new Date().toISOString(),
+    });
+    saveDb(db);
+  }
+  res.json({ ok: true });
+});
+
+// Audience & Leads CRM (aggregated from logs + email opt-ins)
+app.get('/api/leads', (_req, res) => {
+  const db = loadDb();
+  const byUser = new Map();
+  for (const log of db.logs || []) {
+    const username = log.senderUsername;
+    if (!username || username === 'unknown') continue;
+    const existing = byUser.get(username) || {
+      username,
+      senderId: log.senderId,
+      interactions: 0,
+      dmsSent: 0,
+      followStatus: 'interacted',
+      lastTrigger: log.triggerType,
+      lastKeyword: log.matchedKeyword || '',
+      lastText: log.incomingText || '',
+      lastSeen: log.createdAt,
+    };
+    existing.interactions += 1;
+    if (log.status === 'sent' || log.status === 'simulated') existing.dmsSent += 1;
+    if (log.matchedKeyword === 'FOLLOW_VERIFIED') {
+      existing.followStatus = 'following';
+    } else if (log.status === 'follow_required' && existing.followStatus !== 'following') {
+      existing.followStatus = 'pending';
+    }
+    if (!existing.lastSeen || new Date(log.createdAt) > new Date(existing.lastSeen)) {
+      existing.lastSeen = log.createdAt;
+      existing.lastTrigger = log.triggerType;
+      existing.lastKeyword = log.matchedKeyword || existing.lastKeyword;
+      existing.lastText = log.incomingText || existing.lastText;
+    }
+    byUser.set(username, existing);
+  }
+  const contacts = Array.from(byUser.values()).sort(
+    (a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime(),
+  );
+  res.json({ contacts, emailLeads: db.emailLeads || [] });
 });
 
 // Live Simulator (runs the exact same rule engine used by the real Meta webhook)
