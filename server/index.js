@@ -1075,6 +1075,51 @@ app.post('/webhooks/instagram', async (req, res) => {
   }
 });
 
+// Meta App Review compliant Privacy Policy & Data Deletion page (served as static HTML for Meta's crawler)
+app.get(['/privacy', '/data-deletion'], (_req, res) => {
+  const db = loadDb();
+  const handle = db.account?.username || db.bioPage?.handle || 'sakthieee._';
+  res.type('html').send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — PulseDM (@${handle})</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; background: #f6f4f0; color: #141413; margin: 0; padding: 40px 18px; line-height: 1.6; }
+      .card { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e8e4dc; border-radius: 18px; padding: 32px; box-shadow: 0 4px 20px rgba(20,20,19,.04); }
+      h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; }
+      h2 { margin: 24px 0 8px; font-size: 17px; }
+      p, li { color: #52504b; font-size: 14.5px; }
+      .muted { color: #848078; font-size: 13px; margin-bottom: 20px; }
+      a { color: #6d28d9; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Privacy Policy & Data Deletion</h1>
+      <div class="muted">PulseDM Creator Studio — operated for Instagram account @${handle} · Updated December 2026</div>
+      <p>This app uses the official Meta Instagram API solely to respond to users who voluntarily comment on posts/reels, reply to stories, or send direct messages to <strong>@${handle}</strong>.</p>
+      <h2>What Data We Collect</h2>
+      <ul>
+        <li>Instagram-scoped user ID (IGSID), public username, comment/message text that triggers an automation, and follower status when a user interacts with a Follow-Gate prompt.</li>
+        <li>Email address only if a visitor voluntarily submits it on the Link-in-Bio page.</li>
+      </ul>
+      <h2>How We Use Your Data</h2>
+      <ul>
+        <li>To send the requested automated DM reply, verify follow status before unlocking a link, and track basic engagement counts.</li>
+        <li>We <strong>never</strong> send unsolicited cold DMs, sell data, or share user data with third-party advertisers.</li>
+      </ul>
+      <h2>Data Storage & Retention</h2>
+      <p>Interaction logs and optional email opt-ins are stored securely in our private database and are deleted immediately upon request.</p>
+      <h2>User Data Deletion Instructions</h2>
+      <p>To request deletion of your data, send a direct message saying <strong>"DELETE MY DATA"</strong> to <a href="https://instagram.com/${encodeURIComponent(handle)}">@${handle} on Instagram</a>. All associated records will be removed within 7 days.</p>
+      <p style="margin-top:28px;"><a href="/p/${encodeURIComponent(handle)}">← Back to @${handle}</a></p>
+    </main>
+  </body>
+</html>`);
+});
+
 // Serve built frontend in production mode
 if (fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
