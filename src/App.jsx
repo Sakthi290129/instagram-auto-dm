@@ -143,6 +143,7 @@ export default function App() {
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, '', nextPath);
     }
+    window.scrollTo(0, 0);
   }
 
   function openNewAutoDm(prefillRule = null) {
