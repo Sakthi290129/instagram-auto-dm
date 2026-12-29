@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: pulsedm-instagram-auto-dm
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: IG_GRAPH_VERSION
+        value: v26.0
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: WEBHOOK_VERIFY_TOKEN
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: IG_REDIRECT_URI
+        sync: false
