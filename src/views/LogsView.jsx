@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Code2, Search, Trash2, X } from 'lucide-react';
 
 function formatTime(iso) {
@@ -15,6 +15,15 @@ export default function LogsView({ logs, onClearLogs }) {
   const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -177,7 +186,7 @@ export default function LogsView({ logs, onClearLogs }) {
                 <h3 style={{ fontSize: 16 }}>Event Inspector — @{selected.senderUsername}</h3>
                 <p className="card-subtitle">{selected.reason}</p>
               </div>
-              <button type="button" className="icon-btn" onClick={() => setSelected(null)}>
+              <button type="button" className="icon-btn" aria-label="Close inspector" onClick={() => setSelected(null)}>
                 <X size={16} />
               </button>
             </div>

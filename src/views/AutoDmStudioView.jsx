@@ -97,7 +97,7 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
   function buildPreviewThread() {
     const render = (s) =>
       (s || '')
-        .replace(/\{\{\s*username\s*\}\}/gi, 'maya.creates')
+        .replace(/\{\{\s*username\s*\}\}/gi, 'follower')
         .replace(/\{\{\s*keyword\s*\}\}/gi, firstKw)
         .replace(/\{\{\s*account\s*\}\}/gi, brandHandle);
 

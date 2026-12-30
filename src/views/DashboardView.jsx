@@ -111,7 +111,7 @@ export default function DashboardView({
             <h2 style={{ fontSize: 23, marginBottom: 4 }}>
               {account ? `@${account.username}` : 'Instagram Automation'}
             </h2>
-            <p style={{ fontSize: 13.75, color: '#475569', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13.75, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               Real-time overview of automated direct messages, follow verifications, and profile link activity.
             </p>
           </div>
@@ -135,7 +135,7 @@ export default function DashboardView({
           </div>
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Create Automation</div>
-            <div style={{ fontSize: 11.75, color: '#64748b' }}>Comment and follow rules</div>
+            <div style={{ fontSize: 11.75, color: 'var(--text-muted)' }}>Comment and follow rules</div>
           </div>
         </Tilt3D>
 
@@ -145,7 +145,7 @@ export default function DashboardView({
           </div>
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Edit Bio Page</div>
-            <div style={{ fontSize: 11.75, color: '#64748b' }}>Profile and appearance</div>
+            <div style={{ fontSize: 11.75, color: 'var(--text-muted)' }}>Profile and appearance</div>
           </div>
         </Tilt3D>
 
@@ -155,7 +155,7 @@ export default function DashboardView({
           </div>
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Links & Products</div>
-            <div style={{ fontSize: 11.75, color: '#64748b' }}>Manage destination links</div>
+            <div style={{ fontSize: 11.75, color: 'var(--text-muted)' }}>Manage destination links</div>
           </div>
         </Tilt3D>
 
@@ -165,7 +165,7 @@ export default function DashboardView({
           </div>
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Audience</div>
-            <div style={{ fontSize: 11.75, color: '#64748b' }}>Contacts and subscribers</div>
+            <div style={{ fontSize: 11.75, color: 'var(--text-muted)' }}>Contacts and subscribers</div>
           </div>
         </Tilt3D>
       </div>
@@ -398,8 +398,8 @@ export default function DashboardView({
                       ))
                     )}
                   </div>
-                  <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 'auto' }}>
-                    <strong style={{ color: '#0f172a' }}>{rule.triggeredCount || 0}</strong> messages sent
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 'auto' }}>
+                    <strong style={{ color: 'var(--text)' }}>{rule.triggeredCount || 0}</strong> messages sent
                   </div>
                 </div>
               </Tilt3D>
