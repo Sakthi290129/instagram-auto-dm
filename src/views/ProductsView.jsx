@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Tilt3D from '../components/Tilt3D.jsx';
 import { Edit3, ExternalLink, MousePointerClick, Plus, Trash2, X, Zap } from 'lucide-react';
 import { api } from '../api.js';
 
@@ -109,7 +110,7 @@ export default function ProductsView({ products, onChanged, onCreateAutoDmForPro
       ) : (
       <div className="products-grid">
         {products.map((p) => (
-          <div className="product-card" key={p.id}>
+          <Tilt3D className="product-card" maxTilt={6} key={p.id}>
             <div className="product-cover" style={{ background: p.accent }}>
               <span className="pill" style={{ background: 'rgba(20,20,19,0.45)', color: '#fff' }}>
                 {p.category}
@@ -175,7 +176,7 @@ export default function ProductsView({ products, onChanged, onCreateAutoDmForPro
                 </button>
               </div>
             </div>
-          </div>
+          </Tilt3D>
         ))}
       </div>
       )}

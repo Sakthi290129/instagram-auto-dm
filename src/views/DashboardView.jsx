@@ -1,4 +1,5 @@
 import React from 'react';
+import Tilt3D from '../components/Tilt3D.jsx';
 import {
   ArrowRight,
   ExternalLink,
@@ -34,6 +35,7 @@ function WeeklyChart({ series = [] }) {
           >
             <span style={{ fontSize: 11.5, fontWeight: 600, color: '#52504b' }}>{day.count}</span>
             <div
+              className={day.count > 0 ? 'bar-3d' : ''}
               title={`${day.date}: ${day.count} DMs`}
               style={{
                 width: '100%',
@@ -83,7 +85,7 @@ export default function DashboardView({
   return (
     <div>
       {/* Creator Hero Banner */}
-      <div className="creator-hero">
+      <Tilt3D className="creator-hero" maxTilt={3} scale={1.005}>
         <div className="hero-left">
           <div className="avatar-ring" style={{ width: 64, height: 64 }}>
             <div className="avatar-inner" style={{ fontSize: 20 }}>
@@ -123,11 +125,11 @@ export default function DashboardView({
             <Zap size={14} /> New Automation
           </button>
         </div>
-      </div>
+      </Tilt3D>
 
       {/* Quick Actions */}
       <div className="quick-grid">
-        <button className="quick-tile" onClick={onNewRule}>
+        <Tilt3D as="button" className="quick-tile" maxTilt={8} onClick={onNewRule}>
           <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
             <Zap size={17} />
           </div>
@@ -135,9 +137,9 @@ export default function DashboardView({
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Create Automation</div>
             <div style={{ fontSize: 11.75, color: '#64748b' }}>Comment and follow rules</div>
           </div>
-        </button>
+        </Tilt3D>
 
-        <button className="quick-tile" onClick={() => onNavigate('bio')}>
+        <Tilt3D as="button" className="quick-tile" maxTilt={8} onClick={() => onNavigate('bio')}>
           <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
             <LayoutTemplate size={17} />
           </div>
@@ -145,9 +147,9 @@ export default function DashboardView({
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Edit Bio Page</div>
             <div style={{ fontSize: 11.75, color: '#64748b' }}>Profile and appearance</div>
           </div>
-        </button>
+        </Tilt3D>
 
-        <button className="quick-tile" onClick={() => onNavigate('products')}>
+        <Tilt3D as="button" className="quick-tile" maxTilt={8} onClick={() => onNavigate('products')}>
           <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
             <Package size={17} />
           </div>
@@ -155,9 +157,9 @@ export default function DashboardView({
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Links & Products</div>
             <div style={{ fontSize: 11.75, color: '#64748b' }}>Manage destination links</div>
           </div>
-        </button>
+        </Tilt3D>
 
-        <button className="quick-tile" onClick={() => onNavigate('audience')}>
+        <Tilt3D as="button" className="quick-tile" maxTilt={8} onClick={() => onNavigate('audience')}>
           <div className="quick-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
             <Users size={17} />
           </div>
@@ -165,12 +167,12 @@ export default function DashboardView({
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Audience</div>
             <div style={{ fontSize: 11.75, color: '#64748b' }}>Contacts and subscribers</div>
           </div>
-        </button>
+        </Tilt3D>
       </div>
 
       {/* KPI Strip */}
       <div className="stats-grid">
-        <div className="stat-card">
+        <Tilt3D className="stat-card" maxTilt={8}>
           <div className="stat-top">
             <span className="stat-label">Auto-DMs Sent</span>
             <div className="stat-icon" style={{ background: '#f1eee8', color: '#141413' }}>
@@ -179,9 +181,9 @@ export default function DashboardView({
           </div>
           <div className="stat-value">{analytics?.totalDmsSent ?? 0}</div>
           <div className="stat-meta">{analytics?.activeRules ?? 0} active flows running</div>
-        </div>
+        </Tilt3D>
 
-        <div className="stat-card">
+        <Tilt3D className="stat-card" maxTilt={8}>
           <div className="stat-top">
             <span className="stat-label">Follows Unlocked</span>
             <div className="stat-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
@@ -190,9 +192,9 @@ export default function DashboardView({
           </div>
           <div className="stat-value">{analytics?.followVerified ?? 0}</div>
           <div className="stat-meta">{analytics?.followAsked ?? 0} asked to follow first</div>
-        </div>
+        </Tilt3D>
 
-        <div className="stat-card">
+        <Tilt3D className="stat-card" maxTilt={8}>
           <div className="stat-top">
             <span className="stat-label">Bio Store Clicks</span>
             <div className="stat-icon" style={{ background: '#f3e8ff', color: '#6d28d9' }}>
@@ -201,9 +203,9 @@ export default function DashboardView({
           </div>
           <div className="stat-value">{analytics?.totalBioClicks ?? 0}</div>
           <div className="stat-meta">{analytics?.bioProfileViews ?? 0} profile views</div>
-        </div>
+        </Tilt3D>
 
-        <div className="stat-card">
+        <Tilt3D className="stat-card" maxTilt={8}>
           <div className="stat-top">
             <span className="stat-label">Audience & Leads</span>
             <div className="stat-icon" style={{ background: '#fce7f3', color: '#db2777' }}>
@@ -212,7 +214,7 @@ export default function DashboardView({
           </div>
           <div className="stat-value">{analytics?.totalLeads ?? 0}</div>
           <div className="stat-meta">{analytics?.replyRate ?? 0}% webhook match rate</div>
-        </div>
+        </Tilt3D>
       </div>
 
       {/* Chart + Recent Activity */}
@@ -355,7 +357,7 @@ export default function DashboardView({
           {topRules.map((rule) => {
             const mediaItem = mediaById.get(rule.mediaId);
             return (
-              <div className={`flow-card ${rule.active ? '' : 'paused'}`} key={rule.id}>
+              <Tilt3D className={`flow-card ${rule.active ? '' : 'paused'}`} maxTilt={5} key={rule.id}>
                 <div
                   className="flow-card-banner"
                   style={{ background: mediaItem?.accent || 'linear-gradient(135deg, #0f172a, #334155)' }}
@@ -400,7 +402,7 @@ export default function DashboardView({
                     <strong style={{ color: '#0f172a' }}>{rule.triggeredCount || 0}</strong> messages sent
                   </div>
                 </div>
-              </div>
+              </Tilt3D>
             );
           })}
         </div>

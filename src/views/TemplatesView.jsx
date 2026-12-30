@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Tilt3D from '../components/Tilt3D.jsx';
 import { FileText, Plus, Trash2, X, Zap } from 'lucide-react';
 import { api } from '../api.js';
 
@@ -67,7 +68,7 @@ export default function TemplatesView({ templates = [], onChanged, onUseTemplate
       ) : (
         <div className="automations-grid">
           {templates.map((tpl) => (
-            <div className="flow-card" key={tpl.id}>
+            <Tilt3D className="flow-card" maxTilt={6} key={tpl.id}>
               <div className="flow-card-body">
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
                   <div>
@@ -89,7 +90,7 @@ export default function TemplatesView({ templates = [], onChanged, onUseTemplate
                   </button>
                 </div>
               </div>
-            </div>
+            </Tilt3D>
           ))}
         </div>
       )}

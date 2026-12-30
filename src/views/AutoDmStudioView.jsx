@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import PhonePreview from '../components/PhonePreview.jsx';
+import Tilt3D from '../components/Tilt3D.jsx';
 
 const EMPTY_FORM = {
   name: '',
@@ -650,7 +651,7 @@ export default function AutoDmStudioView({
           {filtered.map((rule) => {
             const mediaItem = mediaById.get(rule.mediaId);
             return (
-              <div className={`flow-card ${rule.active ? '' : 'paused'}`} key={rule.id}>
+              <Tilt3D className={`flow-card ${rule.active ? '' : 'paused'}`} maxTilt={5} key={rule.id}>
                 <div
                   className="flow-card-banner"
                   style={{ background: mediaItem?.accent || 'linear-gradient(135deg, #141413 0%, #4338ca 100%)' }}
@@ -749,7 +750,7 @@ export default function AutoDmStudioView({
                     </div>
                   </div>
                 </div>
-              </div>
+              </Tilt3D>
             );
           })}
         </div>
