@@ -56,7 +56,7 @@ export default function LinkInBioView({ bioPage, products, account, onSaved, onN
               <button type="button" className="btn btn-secondary btn-sm" onClick={copyLink}>
                 <Copy size={13} /> Copy URL
               </button>
-              <a href={`/p/${form.handle || 'creator'}`} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
+              <a href={`/p/${form.handle || 'creator'}?from=studio`} className="btn btn-primary btn-sm">
                 <ExternalLink size={13} /> Open Live
               </a>
             </div>

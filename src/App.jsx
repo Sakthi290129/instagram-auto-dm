@@ -477,7 +477,7 @@ export default function App() {
         </div>
 
         <div className="sidebar-footer">
-          <a href={`/p/${bioHandle}`} target="_blank" rel="noreferrer" className="bio-shortcut">
+          <a href={`/p/${bioHandle}?from=studio`} className="bio-shortcut">
             <span>/p/{bioHandle}</span>
             <ExternalLink size={13} />
           </a>

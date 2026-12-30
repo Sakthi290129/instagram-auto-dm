@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, CheckCircle2, Globe, Instagram, Youtube } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BadgeCheck, CheckCircle2, Globe, Instagram, Youtube } from 'lucide-react';
 import { api } from '../api.js';
 
 export default function PublicBioPage() {
@@ -7,6 +7,12 @@ export default function PublicBioPage() {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [error, setError] = useState('');
+
+  const showBackButton =
+    window.location.search.includes('from=studio') ||
+    (typeof document !== 'undefined' &&
+      document.referrer &&
+      document.referrer.startsWith(window.location.origin));
 
   useEffect(() => {
     api.getBio().then(setData).catch(() => {});
@@ -43,8 +49,37 @@ export default function PublicBioPage() {
     api.trackProductClick(p.id).catch(() => {});
   }
 
+  function handleBack() {
+    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+      window.history.back();
+    } else {
+      window.location.href = '/';
+    }
+  }
+
   return (
-    <div className={`bio-stage theme-${theme} public-bio-shell`}>
+    <div className={`bio-stage theme-${theme} public-bio-shell`} style={{ position: 'relative' }}>
+      {showBackButton ? (
+        <button
+          type="button"
+          onClick={handleBack}
+          className="btn btn-secondary btn-sm"
+          style={{
+            position: 'fixed',
+            top: 16,
+            left: 16,
+            zIndex: 20,
+            borderRadius: 999,
+            background: theme === 'obsidian' ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
+            color: theme === 'obsidian' ? '#fafafa' : '#0f172a',
+            borderColor: theme === 'obsidian' ? 'rgba(255,255,255,0.18)' : '#d1d5db',
+            backdropFilter: 'blur(10px)',
+          }}
+        >
+          <ArrowLeft size={14} /> Back
+        </button>
+      ) : null}
+
       <div className="public-bio-inner">
         <div className="avatar-ring" style={{ width: 92, height: 92 }}>
           <div className="avatar-inner" style={{ fontSize: 28 }}>
@@ -173,19 +208,25 @@ export default function PublicBioPage() {
           ))}
         </div>
 
-        <span
+        <button
+          type="button"
+          onClick={() => {
+            window.location.href = '/';
+          }}
           style={{
             marginTop: 22,
-            fontSize: 11,
-            opacity: 0.45,
+            fontSize: 11.5,
+            opacity: 0.55,
             color: 'inherit',
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            letterSpacing: '0.02em',
             fontWeight: 600,
           }}
         >
-          @{igHandle}
-        </span>
+          {showBackButton ? '← Back to PulseDM Studio' : `@${igHandle}`}
+        </button>
       </div>
     </div>
   );

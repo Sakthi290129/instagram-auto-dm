@@ -118,7 +118,7 @@ export default function DashboardView({
         </div>
 
         <div className="hero-actions">
-          <a href={bioPath} target="_blank" rel="noreferrer" className="btn btn-secondary">
+          <a href={`${bioPath}?from=studio`} className="btn btn-secondary">
             <ExternalLink size={14} /> View Bio Page
           </a>
           <button className="btn btn-primary" onClick={onNewRule}>
