@@ -450,21 +450,51 @@ app.post('/api/auth/disconnect', (_req, res) => {
   res.json({ ok: true });
 });
 
-// Media
+let lastMediaSyncAt = 0;
+
+async function syncMediaSilently() {
+  const db = loadDb();
+  if (!db.account?.mode || db.account.mode !== 'live' || !db.account.accessToken) return { ok: false, reason: 'not_live' };
+  try {
+    const fresh = await fetchLiveMedia(db.account.accessToken, db.account.id, db.account.apiHost || 'graph.facebook.com');
+    lastMediaSyncAt = Date.now();
+    const prevIds = (db.media || []).map((m) => m.id).join(',');
+    const nextIds = fresh.map((m) => m.id).join(',');
+    const changed = prevIds !== nextIds || (db.media || []).length !== fresh.length;
+    db.media = fresh;
+    db.account.mediaCount = fresh.length;
+    if (changed) saveDb(db);
+    return { ok: true, count: fresh.length, changed };
+  } catch (err) {
+    lastMediaSyncAt = Date.now(); // Back off before retrying to avoid hammering Meta API
+    console.warn('Auto media sync skipped:', err.message);
+    return { ok: false, reason: err.message };
+  }
+}
+
+// Media (auto-syncs when stale > 2 min, falls back gracefully to cached posts)
 app.get('/api/media', async (req, res) => {
   const db = loadDb();
   const forceSync = req.query.sync === '1';
+  const stale = Date.now() - lastMediaSyncAt > 2 * 60 * 1000;
 
-  if (db.account?.mode === 'live' && db.account.accessToken && (forceSync || db.media.length === 0)) {
+  if (db.account?.mode === 'live' && db.account.accessToken && (forceSync || db.media.length === 0 || stale)) {
     try {
-      db.media = await fetchLiveMedia(db.account.accessToken, db.account.id, db.account.apiHost || 'graph.facebook.com');
+      const fresh = await fetchLiveMedia(db.account.accessToken, db.account.id, db.account.apiHost || 'graph.facebook.com');
+      lastMediaSyncAt = Date.now();
+      db.media = fresh;
+      db.account.mediaCount = fresh.length;
       saveDb(db);
     } catch (err) {
-      return res.status(502).json({ error: err.message, media: db.media });
+      lastMediaSyncAt = Date.now();
+      if (forceSync) {
+        return res.status(502).json({ error: err.message, media: db.media });
+      }
+      // Graceful fallback for automatic background/page-load refreshes
     }
   }
 
-  res.json({ media: db.media || [] });
+  res.json({ media: db.media || [], lastSyncedAt: lastMediaSyncAt || null });
 });
 
 // Automations CRUD
@@ -1256,6 +1286,11 @@ async function bootstrapEnvAccount() {
 async function startServer() {
   await initStore();
   await bootstrapEnvAccount();
+  // Sync latest reels on boot and automatically every 5 minutes
+  syncMediaSilently();
+  setInterval(() => {
+    syncMediaSilently();
+  }, 5 * 60 * 1000);
   app.listen(PORT, () => {
     console.log(`PulseDM backend listening on http://localhost:${PORT}`);
     console.log(`Webhook endpoint: ${PUBLIC_URL}/webhooks/instagram`);
