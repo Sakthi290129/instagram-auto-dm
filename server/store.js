@@ -47,6 +47,7 @@ function createInitialDb() {
     account: null,
     media: [],
     products: [],
+    templates: [],
     bioPage: defaultBioPage(null),
     emailLeads: [],
     automations: [],
@@ -77,6 +78,7 @@ function normalizeDb(db) {
   db.logs ||= [];
   db.media ||= [];
   db.products ||= [];
+  db.templates ||= [];
   db.emailLeads ||= [];
   db.processedEventIds ||= [];
   db.pendingFollowChecks ||= {};

@@ -30,6 +30,12 @@ export const api = {
   updateProduct: (id, body) => request(`/api/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteProduct: (id) => request(`/api/products/${id}`, { method: 'DELETE' }),
   trackProductClick: (id) => request(`/api/products/${id}/click`, { method: 'POST' }),
+  getTemplates: () => request('/api/templates'),
+  createTemplate: (body) => request('/api/templates', { method: 'POST', body: JSON.stringify(body) }),
+  deleteTemplate: (id) => request(`/api/templates/${id}`, { method: 'DELETE' }),
+  getSecurityStatus: () => request('/api/security/status'),
+  verifyAdminPassword: (password) =>
+    request('/api/security/verify', { method: 'POST', body: JSON.stringify({ password }) }),
   getBio: () => request('/api/bio'),
   saveBio: (body) => request('/api/bio', { method: 'PUT', body: JSON.stringify(body) }),
   trackBioView: () => request('/api/bio/view', { method: 'POST' }),

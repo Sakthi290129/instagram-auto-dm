@@ -368,6 +368,53 @@ export async function processIncomingEvent({
   });
 
   const isLive = source === 'webhook' && db.account?.mode === 'live' && Boolean(db.account?.accessToken);
+
+  // Per-rule user cooldown protection (prevents spamming repeat commenters)
+  const cooldownHours = Number(rule.cooldownHours || 0);
+  if (cooldownHours > 0 && senderId) {
+    const cutoff = Date.now() - cooldownHours * 60 * 60 * 1000;
+    const recentHit = db.logs.find(
+      (l) =>
+        l.automationId === rule.id &&
+        l.senderId === senderId &&
+        (l.status === 'sent' || l.status === 'simulated') &&
+        new Date(l.createdAt).getTime() >= cutoff,
+    );
+    if (recentHit) {
+      const skippedLog = {
+        id: generateId('log'),
+        source,
+        triggerType,
+        senderUsername: senderUsername || 'unknown',
+        senderId,
+        mediaId: mediaId || null,
+        eventId: safeEventId,
+        incomingText: text || '',
+        matchedKeyword,
+        automationId: rule.id,
+        automationName: rule.name,
+        replyText: null,
+        buttonLabel: null,
+        buttonUrl: null,
+        publicReplySent: false,
+        status: 'skipped',
+        reason: `Cooldown active (${cooldownHours}h per user)`,
+        rawPayload: rawPayload || null,
+        createdAt: new Date().toISOString(),
+      };
+      db.logs.unshift(skippedLog);
+      db.logs = db.logs.slice(0, 250);
+      saveDb(db);
+      steps.push({
+        stage: 'cooldown',
+        label: 'Skipped (cooldown)',
+        detail: `User already received this automation within the last ${cooldownHours}h`,
+        status: 'warn',
+      });
+      return { log: skippedLog, steps, matched: false };
+    }
+  }
+
   let status = isLive ? 'sent' : 'simulated';
   let reason = isFollowGate
     ? isLive

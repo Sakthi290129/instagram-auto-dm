@@ -3,21 +3,28 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  FileText,
   FlaskConical,
   Home,
   Instagram,
   LayoutTemplate,
   Link2,
+  Lock,
   Menu,
+  Moon,
   Package,
   Plus,
   ScrollText,
+  Search,
+  Sun,
   Users,
   Zap,
 } from 'lucide-react';
 import { api } from './api.js';
+import CommandPalette from './components/CommandPalette.jsx';
 import DashboardView from './views/DashboardView.jsx';
 import AutoDmStudioView from './views/AutoDmStudioView.jsx';
+import TemplatesView from './views/TemplatesView.jsx';
 import LinkInBioView from './views/LinkInBioView.jsx';
 import ProductsView from './views/ProductsView.jsx';
 import AudienceView from './views/AudienceView.jsx';
@@ -29,6 +36,7 @@ import PublicBioPage from './views/PublicBioPage.jsx';
 const ROUTE_TO_TAB = {
   '/': 'dashboard',
   '/automations': 'automations',
+  '/templates': 'templates',
   '/bio': 'bio',
   '/products': 'products',
   '/audience': 'audience',
@@ -40,6 +48,7 @@ const ROUTE_TO_TAB = {
 const TAB_TO_ROUTE = {
   dashboard: '/',
   automations: '/automations',
+  templates: '/templates',
   bio: '/bio',
   products: '/products',
   audience: '/audience',
@@ -51,6 +60,7 @@ const TAB_TO_ROUTE = {
 const PAGE_TITLES = {
   dashboard: 'Overview',
   automations: 'Automations',
+  templates: 'Reply Templates',
   bio: 'Bio Page',
   products: 'Links & Products',
   audience: 'Audience',
@@ -64,18 +74,26 @@ function getInitialTab() {
 }
 
 export default function App() {
-  // Standalone public SuperProfile-style Link-in-Bio page at /p/:handle
+  // Standalone public Link-in-Bio page at /p/:handle
   if (window.location.pathname.startsWith('/p/')) {
     return <PublicBioPage />;
   }
 
+  const [theme, setTheme] = useState(() => localStorage.getItem('pulsedm_theme') || 'light');
   const [tab, setTab] = useState(getInitialTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  const [lockRequired, setLockRequired] = useState(false);
+  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('pulsedm_unlocked') === '1');
+  const [pwInput, setPwInput] = useState('');
+  const [pwError, setPwError] = useState('');
 
   const [configStatus, setConfigStatus] = useState(null);
   const [account, setAccount] = useState(null);
   const [media, setMedia] = useState([]);
   const [automations, setAutomations] = useState([]);
+  const [templates, setTemplates] = useState([]);
   const [products, setProducts] = useState([]);
   const [bioPage, setBioPage] = useState(null);
   const [leadsData, setLeadsData] = useState({ contacts: [], emailLeads: [] });
@@ -86,6 +104,22 @@ export default function App() {
   const [builderState, setBuilderState] = useState({ open: false, rule: null });
   const [toast, setToast] = useState(null);
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('pulsedm_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const notify = useCallback((message, isError = false) => {
     setToast({ message, isError });
     window.setTimeout(() => {
@@ -94,11 +128,12 @@ export default function App() {
   }, []);
 
   const refreshAll = useCallback(async () => {
-    const [cfg, acc, med, autoRes, prodRes, bioRes, leadRes, logRes, ana] = await Promise.all([
+    const [cfg, acc, med, autoRes, tplRes, prodRes, bioRes, leadRes, logRes, ana] = await Promise.all([
       api.getConfigStatus(),
       api.getAccount(),
       api.getMedia(),
       api.getAutomations(),
+      api.getTemplates(),
       api.getProducts(),
       api.getBio(),
       api.getLeads(),
@@ -109,6 +144,7 @@ export default function App() {
     setAccount(acc.account);
     setMedia(med.media || []);
     setAutomations(autoRes.automations || []);
+    setTemplates(tplRes.templates || []);
     setProducts(prodRes.products || []);
     setBioPage(bioRes.bioPage || null);
     setLeadsData({ contacts: leadRes.contacts || [], emailLeads: leadRes.emailLeads || [] });
@@ -117,16 +153,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    api
+      .getSecurityStatus()
+      .then((sec) => setLockRequired(Boolean(sec.lockEnabled)))
+      .catch(() => {});
+
     refreshAll()
-      .catch((err) => notify(err.message || 'Failed to load studio data', true))
+      .catch((err) => notify(err.message || 'Failed to load workspace data', true))
       .finally(() => setLoading(false));
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('connected') === '1') {
-      notify('Instagram account connected successfully!');
+      notify('Instagram account connected.');
       window.history.replaceState({}, '', window.location.pathname);
     } else if (params.get('error')) {
-      notify(`Instagram connection failed: ${params.get('error')}`, true);
+      notify(`Connection error: ${params.get('error')}`, true);
       window.history.replaceState({}, '', window.location.pathname);
     }
 
@@ -134,6 +175,19 @@ export default function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [refreshAll, notify]);
+
+  async function handleUnlock(e) {
+    e.preventDefault();
+    setPwError('');
+    try {
+      await api.verifyAdminPassword(pwInput);
+      sessionStorage.setItem('pulsedm_unlocked', '1');
+      setUnlocked(true);
+      setPwInput('');
+    } catch (err) {
+      setPwError(err.message || 'Incorrect password.');
+    }
+  }
 
   function navigate(nextTab) {
     setTab(nextTab);
@@ -153,6 +207,7 @@ export default function App() {
       window.history.pushState({}, '', '/automations');
     }
     setBuilderState({ open: true, rule: prefillRule });
+    window.scrollTo(0, 0);
   }
 
   function handleCreateAutoDmForProduct(product) {
@@ -167,25 +222,40 @@ export default function App() {
       buttonLabel: product.title.slice(0, 20),
       buttonUrl: product.url,
       requireFollow: true,
-      gateIntroMessage: `Hello {{username}}, reply to this message to receive ${product.title}.`,
+      gateIntroMessage: `Hello {{username}}, reply YES to receive ${product.title}.`,
       gateButtonLabel: 'Send Link',
       followPromptMessage:
-        'Please follow @{{account}} first, then tap "I Followed" below to receive the link.',
+        'Please follow @{{account}} first, then tap "I Followed" below to unlock the link.',
       followRetryButtonLabel: 'I Followed',
+      cooldownHours: 0,
+      active: true,
+    });
+  }
+
+  function handleUseTemplate(tpl) {
+    openNewAutoDm({
+      name: tpl.title,
+      triggerType: 'comment',
+      matchMode: 'contains',
+      keywords: ['LINK'],
+      mediaId: 'any',
+      publicCommentReply: 'We have sent the link to your direct messages.',
+      dmMessage: tpl.body,
+      buttonLabel: tpl.buttonLabel || '',
+      buttonUrl: tpl.buttonUrl || '',
+      requireFollow: true,
+      gateIntroMessage: 'Hello {{username}}, reply YES to receive the requested link.',
+      gateButtonLabel: 'Send Link',
+      followPromptMessage:
+        'Please follow @{{account}} first, then tap "I Followed" below to unlock the link.',
+      followRetryButtonLabel: 'I Followed',
+      cooldownHours: 24,
       active: true,
     });
   }
 
   async function handleConnectDemo() {
-    try {
-      const data = await api.connectDemo();
-      setAccount(data.account);
-      setMedia(data.media || []);
-      notify(`Demo account @${data.account.username} connected!`);
-      await refreshAll();
-    } catch (err) {
-      notify(err.message, true);
-    }
+    notify('Demo mode is disabled in production.', true);
   }
 
   async function handleConnectLive() {
@@ -205,8 +275,8 @@ export default function App() {
       setMedia(data.media || []);
       notify(
         data.webhookSubscribed
-          ? `Connected @${data.account.username} & subscribed webhooks!`
-          : `Connected @${data.account.username}!`,
+          ? `Connected @${data.account.username} and subscribed webhooks.`
+          : `Connected @${data.account.username}.`,
       );
       await refreshAll();
     } catch (err) {
@@ -228,7 +298,7 @@ export default function App() {
     try {
       const data = await api.getMedia(true);
       setMedia(data.media || []);
-      notify(`Synced ${(data.media || []).length} posts & reels.`);
+      notify(`Synced ${(data.media || []).length} posts.`);
     } catch (err) {
       notify(err.message, true);
     }
@@ -248,10 +318,10 @@ export default function App() {
   async function handleSaveRule(form, id) {
     if (id) {
       await api.updateAutomation(id, form);
-      notify('Flow updated.');
+      notify('Automation updated.');
     } else {
       await api.createAutomation(form);
-      notify('Flow published!');
+      notify('Automation published.');
     }
     await refreshAll();
   }
@@ -270,7 +340,7 @@ export default function App() {
     try {
       await api.createAutomation({ ...rule, name: `${rule.name} (Copy)`, active: false });
       await refreshAll();
-      notify('Flow duplicated.');
+      notify('Automation duplicated.');
     } catch (err) {
       notify(err.message, true);
     }
@@ -280,7 +350,7 @@ export default function App() {
     try {
       await api.deleteAutomation(rule.id);
       await refreshAll();
-      notify('Flow deleted.');
+      notify('Automation deleted.');
     } catch (err) {
       notify(err.message, true);
     }
@@ -296,12 +366,47 @@ export default function App() {
     }
   }
 
+  if (lockRequired && !unlocked) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20 }}>
+        <form
+          className="card card-pad"
+          style={{ width: 'min(380px, 100%)', display: 'flex', flexDirection: 'column', gap: 14 }}
+          onSubmit={handleUnlock}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="brand-mark">
+              <Lock size={16} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: 18 }}>PulseDM Admin</h2>
+              <p className="card-subtitle">Enter your workspace password to continue.</p>
+            </div>
+          </div>
+          {pwError ? <div className="alert alert-red">{pwError}</div> : null}
+          <input
+            className="input"
+            type="password"
+            placeholder="Password"
+            value={pwInput}
+            onChange={(e) => setPwInput(e.target.value)}
+            required
+          />
+          <button type="submit" className="btn btn-primary">
+            Unlock Workspace
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   const navGroups = [
     {
       label: 'Workspace',
       items: [
         { key: 'dashboard', label: 'Overview', icon: Home },
         { key: 'automations', label: 'Automations', icon: Zap, badge: automations.filter((a) => a.active).length },
+        { key: 'templates', label: 'Templates', icon: FileText, badge: templates.length },
         { key: 'bio', label: 'Bio Page', icon: LayoutTemplate },
         { key: 'products', label: 'Links & Products', icon: Package, badge: products.length },
       ],
@@ -393,7 +498,7 @@ export default function App() {
                 style={{
                   fontSize: 13,
                   fontWeight: 700,
-                  color: '#141413',
+                  color: 'var(--text)',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -401,7 +506,7 @@ export default function App() {
               >
                 {account ? `@${account.username}` : 'Not connected'}
               </div>
-              <div style={{ fontSize: 11.25, color: account?.mode === 'live' ? '#047857' : '#64748b', fontWeight: 500 }}>
+              <div style={{ fontSize: 11.25, color: account?.mode === 'live' ? '#059669' : 'var(--text-muted)', fontWeight: 500 }}>
                 {account ? (account.mode === 'live' ? 'Connected' : 'Pending') : 'Not connected'}
               </div>
             </div>
@@ -424,6 +529,27 @@ export default function App() {
           </div>
 
           <div className="topbar-right">
+            <button
+              type="button"
+              className="cmd-trigger"
+              onClick={() => setCmdOpen(true)}
+              aria-label="Quick search"
+            >
+              <Search size={14} />
+              <span className="cmd-trigger-label">Search...</span>
+              <span className="cmd-kbd">Ctrl K</span>
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+
             <span className={`pill ${account?.mode === 'live' ? 'pill-green' : 'pill-neutral'}`}>
               <span className="pill-dot" />
               {account?.mode === 'live' ? 'Connected' : 'Disconnected'}
@@ -437,7 +563,7 @@ export default function App() {
         <main className="content">
           {loading ? (
             <div className="card empty-state" style={{ padding: 64 }}>
-              Loading your Creator Studio...
+              Loading workspace...
             </div>
           ) : tab === 'dashboard' ? (
             <DashboardView
@@ -464,6 +590,13 @@ export default function App() {
               onDuplicateRule={handleDuplicateRule}
               onDeleteRule={handleDeleteRule}
               onToggleRule={handleToggleRule}
+            />
+          ) : tab === 'templates' ? (
+            <TemplatesView
+              templates={templates}
+              onChanged={refreshAll}
+              onUseTemplate={handleUseTemplate}
+              notify={notify}
             />
           ) : tab === 'bio' ? (
             <LinkInBioView
@@ -503,6 +636,19 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        automations={automations}
+        products={products}
+        contacts={leadsData.contacts}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onNavigate={navigate}
+        onOpenRule={(rule) => openNewAutoDm(rule)}
+        onNewRule={() => openNewAutoDm(null)}
+      />
 
       {toast ? (
         <div className={`toast ${toast.isError ? 'error' : ''}`}>

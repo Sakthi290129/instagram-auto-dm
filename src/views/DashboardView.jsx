@@ -291,6 +291,46 @@ export default function DashboardView({
         </div>
       </div>
 
+      {/* Conversion Funnel */}
+      <div className="card card-pad" style={{ marginBottom: 22 }}>
+        <div className="card-header">
+          <div>
+            <h3 className="card-title">Automation Conversion Funnel</h3>
+            <p className="card-subtitle">Live progression from incoming comments to verified deliveries.</p>
+          </div>
+        </div>
+        {(() => {
+          const f = analytics?.funnel || { comments: 0, followPrompts: 0, verified: 0, delivered: 0 };
+          const max = Math.max(1, f.comments, f.delivered, f.followPrompts, f.verified);
+          const rows = [
+            { label: 'Comments Received', value: f.comments },
+            { label: 'Follow Verifications Triggered', value: f.followPrompts },
+            { label: 'Followers Verified', value: f.verified },
+            { label: 'Automated Messages Delivered', value: f.delivered },
+          ];
+          return (
+            <div className="funnel-list">
+              {rows.map((row) => {
+                const pct = row.value > 0 ? Math.max(6, Math.round((row.value / max) * 100)) : 0;
+                return (
+                  <div className="funnel-row" key={row.label}>
+                    <div className="funnel-meta">
+                      <span>{row.label}</span>
+                      <strong style={{ color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                        {row.value}
+                      </strong>
+                    </div>
+                    <div className="funnel-track">
+                      <div className="funnel-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+      </div>
+
       {/* Top AutoDM Flows */}
       <div className="card card-pad">
         <div className="card-header">

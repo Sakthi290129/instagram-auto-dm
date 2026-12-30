@@ -279,10 +279,13 @@ export default function ConnectView({
             />
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !tokenInput.trim()}>
             <ShieldCheck size={14} /> {busy ? 'Connecting...' : 'Connect Account with Token'}
           </button>
+          <a href="/api/export" className="btn btn-secondary btn-sm">
+            Download JSON Backup
+          </a>
           <span className="field-hint">Stored securely on the server and never returned to the browser.</span>
         </div>
       </form>

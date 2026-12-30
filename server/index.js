@@ -491,6 +491,7 @@ function validateAutomationBody(body, mediaList) {
   const gateButtonLabel = String(body.gateButtonLabel || '').trim() || 'Send Me The Link';
   const followPromptMessage = String(body.followPromptMessage || '').trim();
   const followRetryButtonLabel = String(body.followRetryButtonLabel || '').trim() || 'I Followed';
+  const cooldownHours = Math.max(0, Math.min(720, Number(body.cooldownHours || 0)));
 
   if (!name) return { error: 'Automation name is required.' };
   if (!dmMessage) return { error: 'DM reply message is required.' };
@@ -530,6 +531,7 @@ function validateAutomationBody(body, mediaList) {
         followPromptMessage ||
         'Quick step before I send it! Please follow @{{account}} first, then tap "I Followed" below.',
       followRetryButtonLabel: followRetryButtonLabel.slice(0, 20),
+      cooldownHours,
     },
   };
 }
@@ -636,6 +638,7 @@ app.get('/api/analytics', (_req, res) => {
   const commentsMatched = sentOrSimulated.filter((l) => l.triggerType === 'comment').length;
   const followVerified = db.logs.filter((l) => l.matchedKeyword === 'FOLLOW_VERIFIED').length;
   const followAsked = db.logs.filter((l) => l.status === 'follow_required').length;
+  const commentsTotal = db.logs.filter((l) => l.triggerType === 'comment').length;
   const totalTriggered = db.automations.reduce((sum, a) => sum + (a.triggeredCount || 0), 0);
   const totalBioClicks = (db.products || []).reduce((sum, p) => sum + (p.clicks || 0), 0);
   const uniqueUsers = new Set(db.logs.map((l) => l.senderUsername).filter(Boolean)).size;
@@ -667,7 +670,83 @@ app.get('/api/analytics', (_req, res) => {
     bioProfileViews: db.bioPage?.profileViews || 0,
     totalLeads: uniqueUsers + (db.emailLeads || []).length,
     dailySeries: days,
+    funnel: {
+      comments: commentsTotal,
+      followPrompts: followAsked + followVerified,
+      verified: followVerified,
+      delivered: sentOrSimulated.length,
+    },
   });
+});
+
+// Saved Reply Templates CRUD (reusable DM snippets)
+app.get('/api/templates', (_req, res) => {
+  const db = loadDb();
+  res.json({ templates: db.templates || [] });
+});
+
+app.post('/api/templates', (req, res) => {
+  const title = String(req.body?.title || '').trim();
+  const body = String(req.body?.body || '').trim();
+  if (!title || !body) {
+    return res.status(400).json({ error: 'Template title and message body are required.' });
+  }
+  const db = loadDb();
+  const item = {
+    id: generateId('tpl'),
+    title,
+    category: String(req.body?.category || 'GENERAL').trim().toUpperCase(),
+    body,
+    buttonLabel: String(req.body?.buttonLabel || '').trim(),
+    buttonUrl: String(req.body?.buttonUrl || '').trim(),
+    createdAt: new Date().toISOString(),
+  };
+  if (item.buttonUrl && !isSafeHttpUrl(item.buttonUrl)) {
+    return res.status(400).json({ error: 'Button URL must start with https:// or http://.' });
+  }
+  db.templates = [item, ...(db.templates || [])];
+  saveDb(db);
+  res.status(201).json({ template: item });
+});
+
+app.delete('/api/templates/:id', (req, res) => {
+  const db = loadDb();
+  db.templates = (db.templates || []).filter((t) => t.id !== req.params.id);
+  saveDb(db);
+  res.json({ ok: true });
+});
+
+// Safe JSON Backup Export (never includes access tokens or secrets)
+app.get('/api/export', (_req, res) => {
+  const db = loadDb();
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    account: sanitizeAccount(db.account),
+    bioPage: db.bioPage,
+    automations: db.automations || [],
+    products: db.products || [],
+    templates: db.templates || [],
+    emailLeads: db.emailLeads || [],
+    logsCount: (db.logs || []).length,
+  };
+  res.setHeader('Content-Disposition', 'attachment; filename="pulsedm-backup.json"');
+  res.json(payload);
+});
+
+// Optional Admin Lock check (enabled only if ADMIN_PASSWORD env var is set)
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+app.get('/api/security/status', (_req, res) => {
+  res.json({ lockEnabled: Boolean(ADMIN_PASSWORD) });
+});
+
+app.post('/api/security/verify', (req, res) => {
+  if (!ADMIN_PASSWORD) return res.json({ ok: true });
+  const attempt = String(req.body?.password || '');
+  const a = Buffer.from(attempt);
+  const b = Buffer.from(ADMIN_PASSWORD);
+  const valid = a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!valid) return res.status(401).json({ error: 'Incorrect password.' });
+  res.json({ ok: true });
 });
 
 // Storefront Products & Freebies CRUD

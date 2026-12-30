@@ -30,6 +30,7 @@ const EMPTY_FORM = {
   followPromptMessage:
     'Please follow @{{account}} first, then tap "I Followed" below to unlock the link.',
   followRetryButtonLabel: 'I Followed',
+  cooldownHours: 0,
   active: true,
 };
 
@@ -55,6 +56,7 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
             initialRule.followPromptMessage ||
             'Please follow @{{account}} first, then tap "I Followed" below to unlock the link.',
           followRetryButtonLabel: initialRule.followRetryButtonLabel || 'I Followed',
+          cooldownHours: Number(initialRule.cooldownHours || 0),
           active: initialRule.active !== false,
         }
       : EMPTY_FORM,
@@ -472,7 +474,7 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
                   className="input"
                   value={form.buttonLabel}
                   onChange={(e) => setForm({ ...form, buttonLabel: e.target.value })}
-                  placeholder="Open Free Guide"
+                  placeholder="Open Link"
                 />
               </div>
               <div className="field">
@@ -484,6 +486,22 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
                   placeholder="https://..."
                 />
               </div>
+            </div>
+
+            <div className="field">
+              <label className="field-label">Per-user cooldown protection</label>
+              <select
+                className="select"
+                value={form.cooldownHours}
+                onChange={(e) => setForm({ ...form, cooldownHours: Number(e.target.value) })}
+              >
+                <option value={0}>No cooldown (reply every eligible trigger)</option>
+                <option value={1}>1 hour per user</option>
+                <option value={24}>24 hours per user</option>
+                <option value={168}>7 days per user</option>
+                <option value={720}>30 days per user</option>
+              </select>
+              <span className="field-hint">Prevents repeat replies when the same account comments multiple times.</span>
             </div>
           </div>
         </div>
