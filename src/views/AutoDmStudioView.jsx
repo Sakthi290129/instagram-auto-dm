@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Instagram,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -35,7 +36,8 @@ const EMPTY_FORM = {
   active: true,
 };
 
-function FlowBuilder({ initialRule, media = [], products = [], account, onCancel, onSave }) {
+function FlowBuilder({ initialRule, media = [], products = [], account, onSyncMedia, onCancel, onSave }) {
+  const [syncing, setSyncing] = useState(false);
   const [form, setForm] = useState(() =>
     initialRule
       ? {
@@ -228,8 +230,27 @@ function FlowBuilder({ initialRule, media = [], products = [], account, onCancel
 
             {form.triggerType === 'comment' ? (
               <div>
-                <div className="field-label" style={{ marginBottom: 8 }}>
-                  Choose post or reel ({media.length} synced)
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
+                  <div className="field-label" style={{ marginBottom: 0 }}>
+                    Choose post or reel ({media.length} synced)
+                  </div>
+                  {onSyncMedia ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={syncing}
+                      onClick={async () => {
+                        setSyncing(true);
+                        try {
+                          await onSyncMedia();
+                        } finally {
+                          setSyncing(false);
+                        }
+                      }}
+                    >
+                      <RefreshCw size={12} /> {syncing ? 'Syncing...' : 'Sync Reels'}
+                    </button>
+                  ) : null}
                 </div>
                 <div className="post-picker-grid">
                   <button
@@ -560,6 +581,7 @@ export default function AutoDmStudioView({
   products,
   account,
   builderState,
+  onSyncMedia,
   onOpenBuilder,
   onCloseBuilder,
   onSaveRule,
@@ -593,6 +615,7 @@ export default function AutoDmStudioView({
         media={media}
         products={products}
         account={account}
+        onSyncMedia={onSyncMedia}
         onCancel={onCloseBuilder}
         onSave={onSaveRule}
       />

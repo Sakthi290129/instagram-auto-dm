@@ -86,7 +86,7 @@ async function fetchLiveMedia(accessToken, accountId = 'me', apiHost = 'graph.fa
   const res = await fetch(
     `${base}/${encodeURIComponent(accountId)}/media?fields=${encodeURIComponent(
       fields,
-    )}&limit=12&access_token=${encodeURIComponent(accessToken)}`,
+    )}&limit=25&access_token=${encodeURIComponent(accessToken)}`,
   );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

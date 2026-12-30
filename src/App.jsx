@@ -584,6 +584,7 @@ export default function App() {
               products={products}
               account={account}
               builderState={builderState}
+              onSyncMedia={handleSyncMedia}
               onOpenBuilder={(rule) => setBuilderState({ open: true, rule })}
               onCloseBuilder={() => setBuilderState({ open: false, rule: null })}
               onSaveRule={handleSaveRule}
